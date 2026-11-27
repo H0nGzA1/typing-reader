@@ -142,3 +142,20 @@ dialog.ask p { margin: 0 0 14px; line-height: 1.6; }
 dialog.ask textarea.data { height: 34vh; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; }
 .pill.primary { background: var(--caret); color: var(--bg); }
 .pill.danger { background: var(--error); color: var(--bg); }
+
+/* paragraphs: the one being typed is lit, the rest of the chapter stays readable but dim */
+.pg { margin: 0 0 .75em; transition: opacity .3s, color .3s; }
+.pg:not(.cur) { color: var(--sub); opacity: .42; cursor: pointer; }
+.pg.read { opacity: .32; }
+/* in continuous reading the paragraph being typed stands out: its untyped text is brighter than the rest */
+body.scroll .pg.cur .c:not(.ok):not(.bad) { color: color-mix(in srgb, var(--text) 62%, var(--sub)); }
+body.scroll.focus-sentence .pg.cur .c.far { opacity: .55; }
+.pg:not(.cur):hover { opacity: .8; }
+.chap { font-family: var(--ui); font-size: 13px; letter-spacing: .12em; color: var(--caret); margin: 0 0 1.2em; }
+/* continuous reading: the text area fills the window and scrolls under soft top/bottom fades */
+body.scroll main { justify-content: flex-start; height: calc(100vh - 110px); min-height: 0; padding: 14px 0 0; }
+body.scroll #viewport { flex: 1; min-height: 0;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 78%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 78%, transparent 100%); }
+body.scroll #result { min-height: 0; margin-top: 0; }
+body.scroll #result:not(:empty) { margin-top: 16px; }

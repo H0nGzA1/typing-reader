@@ -86,7 +86,9 @@ async function getDoc(id) {
 
 // ---------- typing engine ----------
 
-const T = { doc: null, page: 0, chars: [], spans: [], marks: [], sentenceOf: [], pos: 0, startedAt: 0, keys: 0, good: 0, done: false }
+const T = { doc: null, page: 0, chars: [], spans: [], marks: [], sentenceOf: [], pos: 0, startedAt: 0, keys: 0, good: 0, done: false,
+  win: [-1, -1], blocks: new Map() } // the pages on screen: page index -> its paragraph element
+const scrollMode = () => settings.readMode === 'scroll'
 
 async function openDoc(id, page) {
   const doc = await getDoc(id)
@@ -96,6 +98,7 @@ async function openDoc(id, page) {
   sel.replaceChildren(...doc.chapters.map(([title, start]) => new Option(title, start)))
   sel.hidden = doc.chapters.length === 0
   $('#bookTitle').textContent = doc.title
+  T.win = [-1, -1]
   loadPage(page ?? progress[doc.id] ?? 0)
 }
 
@@ -105,9 +108,43 @@ function chapterAt(page) {
   return found
 }
 
+/**
+ * Which pages are on screen. Scroll mode shows the whole chapter (in fixed slices of 40 pages
+ * for very long ones, so turning a page never rebuilds the screen); page mode shows one page.
+ */
+function windowFor(page) {
+  if (!scrollMode()) return [page, page]
+  let start = 0, end = T.doc.pages.length
+  for (const [, s] of T.doc.chapters) { if (s <= page) start = s; else { end = s; break } }
+  if (end - start <= 80) return [start, end - 1]
+  const a = Math.max(start, start + Math.floor((page - start) / 40) * 40 - 5)
+  return [a, Math.min(end - 1, a + 50)]
+}
+
+function buildWindow([a, b]) {
+  const doc = T.doc
+  const nodes = []
+  const ch = doc.chapters.find(c => c[1] === a)
+  if (scrollMode() && ch) nodes.push(el('div', { className: 'chap' }, ch[0]))
+  T.blocks = new Map()
+  for (let k = a; k <= b; k++) {
+    const block = el('div', { className: 'pg' }, cleanPage(doc.pages[k]))
+    block.dataset.page = k
+    T.blocks.set(k, block)
+    nodes.push(block)
+  }
+  $('#text').replaceChildren(...nodes)
+  T.win = [a, b]
+}
+
 function loadPage(i) {
   const doc = T.doc
+  const prev = T.page
   T.page = Math.max(0, Math.min(i, doc.pages.length - 1))
+  const win = windowFor(T.page)
+  const rebuilt = win[0] !== T.win[0] || win[1] !== T.win[1]
+  if (rebuilt) buildWindow(win)
+  else if (prev !== T.page) T.blocks.get(prev)?.replaceChildren(cleanPage(doc.pages[prev])) // typed page back to plain text
   T.chars = [...cleanPage(doc.pages[T.page])]
   T.marks = T.chars.map(() => null)
   let s = 0
@@ -116,14 +153,13 @@ function loadPage(i) {
     if (ch === '\n' || (/[.!?]/.test(ch) && /[ \n]/.test(T.chars[k + 1] ?? ''))) s++
     return here
   })
-  const box = $('#text')
-  box.style.transform = ''
   T.spans = T.chars.map(ch => {
-    const el = document.createElement('span')
-    el.textContent = ch
-    return el
+    const span = document.createElement('span')
+    span.textContent = ch
+    return span
   })
-  box.replaceChildren(...T.spans)
+  T.blocks.get(T.page).replaceChildren(...T.spans)
+  T.blocks.forEach((block, k) => { block.className = 'pg' + (k === T.page ? ' cur' : k < T.page ? ' read' : '') })
   Object.assign(T, { pos: 0, startedAt: 0, keys: 0, good: 0, done: false })
   skipUntypeable()
 
@@ -136,7 +172,10 @@ function loadPage(i) {
   showToday()
   $('#bar').style.width = `${((T.page + 1) / doc.pages.length) * 100}%`
   $('#result').replaceChildren()
+  const text = $('#text')
+  if (rebuilt) text.style.transition = 'none' // a new screen appears in place; turning a page scrolls smoothly
   render()
+  if (rebuilt) { void text.offsetHeight; text.style.transition = '' }
 }
 
 function skipUntypeable() {
@@ -176,7 +215,10 @@ function layout() {
   const width = atEnd ? h * 0.5 : target.offsetWidth || h * 0.5
 
   let shift = 0
-  if (settings.lines > 0) {
+  if (scrollMode()) { // keep the typing line about 40% down the window, like reading a book
+    vp.style.height = ''
+    shift = top - vp.clientHeight * 0.38
+  } else if (settings.lines > 0) {
     const row = Math.floor((top + 1) / lineH)
     const rows = Math.round(text.scrollHeight / lineH)
     const keep = settings.lines >= 5 ? 2 : 1
@@ -194,7 +236,7 @@ function layout() {
     height: h + 'px',
     width: style === 'line' ? '' : width + 'px',
   })
-  if (settings.lines === 0) target.scrollIntoView({ block: 'nearest' })
+  if (!scrollMode() && settings.lines === 0) target.scrollIntoView({ block: 'nearest' })
 }
 
 function showLive() {
@@ -270,6 +312,7 @@ function finish() {
   store.set('tr.history', [...history, { at: Date.now(), doc: T.doc.id, page: T.page, wpm, acc, secs }].slice(-1000))
   showToday()
   const last = T.page === T.doc.pages.length - 1
+  if (scrollMode() && !last) { nextPage(); return } // reading flows on; stats go to 今日 in the status bar
   if (settings.autoNext && !last) {
     nextPage()
     $('#result').innerHTML = `<span class="next">上一页 ${wpm} wpm · ${acc}%</span>`
@@ -369,7 +412,8 @@ document.addEventListener('keydown', e => {
   if (ctrl && key === ',') { e.preventDefault(); show('settings'); return }
   if (document.querySelector('dialog[open]')) return
   if (openOverlay()) { if (key === 'Escape' && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) closeOverlays(); return }
-  if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
+  if (e.target.tagName === 'SELECT' && !/^Arrow/.test(key)) e.target.blur() // typing goes to the text, not the chapter list
+  else if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
   if (e.metaKey || !T.doc) return
   if (key === 'Backspace') { // delete a word: ⌥⌫ on a Mac, Ctrl+Backspace elsewhere
     e.preventDefault()
@@ -469,7 +513,16 @@ document.body.classList.toggle('app', PLATFORM.app)
 $('#btnLibrary kbd').textContent = keyLabel('L')
 $('#btnSettings kbd').textContent = keyLabel(',')
 $('#kbdWord').textContent = PLATFORM.mac ? '⌥⌫' : 'Ctrl+⌫'
-settingsListeners.push(() => { if (T.doc) render() })
+let lastMode = settings.readMode
+settingsListeners.push(() => {
+  if (!T.doc) return
+  if (settings.readMode !== lastMode) { lastMode = settings.readMode; T.win = [-1, -1]; loadPage(T.page) } else render()
+})
+// click another paragraph to continue typing from there
+$('#text').addEventListener('click', e => {
+  const page = e.target.closest('.pg')?.dataset.page
+  if (page != null && Number(page) !== T.page) loadPage(Number(page))
+})
 window.addEventListener('resize', () => T.doc && render())
 openDoc(store.get('tr.last', 'practice'))
 

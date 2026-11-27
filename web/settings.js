@@ -46,7 +46,7 @@ const DEFAULTS = {
   custom: { bg: '#f4ecd8', text: '#3b3226', sub: '#a99a80', caret: '#d9822b', error: '#c0392b' },
   font: 'georgia', customFont: '', fontSize: 32, lineHeight: 1.75, widthPct: 80,
   caretStyle: 'line', smoothCaret: true, caretBlink: true,
-  lines: 3, focusSentence: true, hideUi: true, liveStats: 'full',
+  readMode: 'scroll', lines: 3, focusSentence: true, hideUi: true, liveStats: 'full',
   errorMode: 'continue', backspace: true, ignoreCase: false, autoNext: false,
   sound: 'off', errorSound: false, volume: 0.5,
   v: 2,
@@ -70,7 +70,8 @@ const SCHEMA = [
     { key: 'caretBlink', label: '空闲时闪烁', type: 'toggle' },
   ]],
   ['阅读', [
-    { key: 'lines', label: '显示行数', desc: '只露出几行，打到哪滚到哪，最不眼花', type: 'choice', options: [[3, '3 行'], [5, '5 行'], [8, '8 行'], [0, '整页']] },
+    { key: 'readMode', label: '阅读方式', desc: '连续阅读：整章连着排，正在打的一段高亮，打完自动接下一段；分页：一页一页打，每页结算', type: 'choice', options: [['scroll', '连续阅读'], ['page', '分页']] },
+    { key: 'lines', label: '显示行数', desc: '分页模式下只露出几行，打到哪滚到哪', type: 'choice', options: [[3, '3 行'], [5, '5 行'], [8, '8 行'], [0, '整页']] },
     { key: 'focusSentence', label: '专注当前句', desc: '淡化正在打的句子以外的文字', type: 'toggle' },
     { key: 'hideUi', label: '打字时隐藏界面', desc: '开始打字后顶栏和提示淡出，动一下鼠标就回来', type: 'toggle' },
     { key: 'liveStats', label: '实时统计', type: 'choice', options: [['full', '速度 + 准确率'], ['wpm', '只看速度'], ['off', '不显示']] },
@@ -142,6 +143,7 @@ function applySettings() {
   b.toggle('smooth', settings.smoothCaret)
   b.toggle('blink', settings.caretBlink)
   b.toggle('focus-sentence', settings.focusSentence)
+  b.toggle('scroll', settings.readMode === 'scroll')
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', c.bg)
   const rgb = [1, 3, 5].map(k => parseInt(c.bg.slice(k, k + 2), 16))
   tellShell(c.bg, 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] < 128)
