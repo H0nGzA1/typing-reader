@@ -338,27 +338,51 @@ function show(id) {
 }
 const closeOverlays = () => { document.querySelectorAll('.overlay').forEach(o => o.classList.remove('open')); render() }
 
+// What a key press means as ASCII, even when a Chinese input method or a dead key gets in the way.
+const FULLWIDTH = {
+  '，': ',', '。': '.', '？': '?', '！': '!', '：': ':', '；': ';', '“': '"', '”': '"', '‘': "'", '’': "'",
+  '（': '(', '）': ')', '【': '[', '】': ']', '「': '[', '」': ']', '《': '<', '》': '>', '、': '/', '·': '`',
+  '～': '~', '￥': '$', '¥': '$', '…': '.', '—': '-', '－': '-', '＿': '_', '＝': '=', '＋': '+', '｜': '|',
+  '＠': '@', '＃': '#', '％': '%', '＆': '&', '＊': '*', '｛': '{', '｝': '}',
+}
+const US_KEYS = {
+  Minus: '-_', Equal: '=+', BracketLeft: '[{', BracketRight: ']}', Backslash: '\\|', Semicolon: ';:', Quote: `'"`,
+  Backquote: '`~', Comma: ',<', Period: '.>', Slash: '/?', Space: '  ', Digit1: '1!', Digit2: '2@', Digit3: '3#',
+  Digit4: '4$', Digit5: '5%', Digit6: '6^', Digit7: '7&', Digit8: '8*', Digit9: '9(', Digit0: '0)',
+}
+function keyChar(e) {
+  if (e.key.length === 1 && e.key >= ' ' && e.key <= '~') return e.key
+  if (FULLWIDTH[e.key]) return FULLWIDTH[e.key]
+  const letter = /^Key([A-Z])$/.exec(e.code)
+  if (letter) return e.shiftKey !== e.getModifierState('CapsLock') ? letter[1] : letter[1].toLowerCase()
+  return US_KEYS[e.code]?.[e.shiftKey ? 1 : 0] ?? null
+}
+// Named keys by physical position too: an input method may report Enter as "Process".
+const keyName = e => (/^(Process|Unidentified|Dead)$/.test(e.key) && /^(Enter|Backspace|Tab|Escape)$/.test(e.code) ? e.code : e.key)
+
 document.addEventListener('keydown', e => {
-  if (e.ctrlKey && e.key === 'l') { e.preventDefault(); show('library'); return }
-  if (e.ctrlKey && e.key === ',') { e.preventDefault(); show('settings'); return }
+  const key = keyName(e)
+  if (e.ctrlKey && key === 'l') { e.preventDefault(); show('library'); return }
+  if (e.ctrlKey && key === ',') { e.preventDefault(); show('settings'); return }
   if (document.querySelector('dialog[open]')) return
-  if (openOverlay()) { if (e.key === 'Escape' && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) closeOverlays(); return }
+  if (openOverlay()) { if (key === 'Escape' && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) closeOverlays(); return }
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
-  if (e.isComposing || e.key === 'Process') { $('#ime').style.display = 'block'; return }
-  $('#ime').style.display = 'none'
   if (e.metaKey || e.ctrlKey || !T.doc) return
-  if (e.key === 'Tab') { e.preventDefault(); e.shiftKey ? loadPage(T.page - 1) : nextPage(); return }
-  if (e.key === 'Escape') { loadPage(T.page); return }
-  if (T.done) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nextPage() } return }
-  if (e.key === 'Backspace') {
+  if (key === 'Tab') { e.preventDefault(); e.shiftKey ? loadPage(T.page - 1) : nextPage(); return }
+  if (key === 'Escape') { loadPage(T.page); return }
+  if (T.done) { if (key === 'Enter' || keyChar(e) === ' ') { e.preventDefault(); nextPage() } return }
+  if (key === 'Backspace') {
     e.preventDefault()
     if (settings.backspace) { e.altKey ? backWord() : back(); typed(); render() }
     return
   }
-  if (e.key === 'Enter') { if (T.chars[T.pos] === '\n') { e.preventDefault(); type('\n') } return }
-  if (e.altKey || e.key.length !== 1) return
+  if (key === 'Enter') { if (T.chars[T.pos] === '\n') { e.preventDefault(); type('\n') } return }
+  if (e.altKey) return // ⌥ + key makes special characters on a Mac
+  const ch = keyChar(e)
+  $('#ime').style.display = ch ? 'none' : e.isComposing || e.key === 'Process' ? 'block' : 'none'
+  if (!ch) return
   e.preventDefault()
-  type(e.key)
+  type(ch)
 })
 
 // ---------- library ----------
@@ -454,5 +478,8 @@ if (location.hash === '#test') {
   eq(mergeShort(['a'.repeat(10), 'b'.repeat(10), 'c'.repeat(300)], 280).length, 1)
   eq([typeable('a'), typeable('\n'), typeable('中'), typeable('£')], [true, true, false, false])
   eq(cleanPage('  one   two \n\n three '), 'one two\nthree')
+  const k = (key, code, shiftKey = false) => keyChar({ key, code, shiftKey, getModifierState: () => false })
+  eq([k('?', 'Slash', true), k('，', 'Comma'), k('Process', 'Slash', true), k('Dead', 'Quote'), k('Dead', 'Quote', true), k('Process', 'KeyA', true)],
+     ['?', ',', '?', "'", '"', 'A'])
   console.log('self-check done')
 }

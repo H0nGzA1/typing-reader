@@ -5,3 +5,4 @@ library/
 .claude-plugin/
 # macOS
 .DS_Store
+.claude/
