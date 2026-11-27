@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Typing Reader</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4ecd8">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="idle">
+<header id="top">
+  <div class="brand">typing<span>reader</span></div>
+  <button class="nav" id="btnLibrary">书库 <kbd>⌃L</kbd></button>
+  <button class="nav" id="btnSettings">设置 <kbd>⌃,</kbd></button>
+</header>
+
+<main>
+  <div id="meta"><span class="book" id="bookTitle"></span><select id="chapter" title="跳到章节"></select></div>
+  <div id="note"></div>
+  <div id="live"></div>
+  <div id="viewport"><div id="text"></div><div id="caret"></div></div>
+  <div id="ime">检测到中文输入法，请切换到英文输入（⌃Space 或 Caps Lock）。</div>
+  <div id="result"></div>
+</main>
+
+<footer id="foot">
+  <div class="st-left" id="stPage"></div>
+  <div class="st-keys">
+    <span><kbd>Enter</kbd> 下一页</span>
+    <span><kbd>Tab</kbd> 跳过</span>
+    <span><kbd>⇧Tab</kbd> 上一页</span>
+    <span><kbd>Esc</kbd> 重打</span>
+    <span><kbd>⌥⌫</kbd> 删词</span>
+  </div>
+  <div class="st-right" id="stToday"></div>
+</footer>
+<div id="bar"></div>
+
+<section class="overlay" id="library">
+  <header>
+    <h2>书库</h2>
+    <button class="pill" id="btnPaste">粘贴文本</button>
+    <button class="pill" id="btnFile">打开 .txt / .md</button>
+    <button class="pill" id="btnNotebook" title="导入 english-coach 的错题本 JSON">导入错题本</button>
+    <button class="close" data-close title="关闭 (Esc)">×</button>
+  </header>
+  <div class="lib" id="libBody"></div>
+</section>
+
+<section class="overlay" id="settings">
+  <header><h2>设置</h2><button class="close" data-close title="关闭 (Esc)">×</button></header>
+  <div class="set"><nav id="settingsNav"></nav><div id="settingsBody"></div></div>
+</section>
+
+<dialog id="dlgPaste">
+  <form method="dialog">
+    <input id="pasteTitle" placeholder="标题（可不填）">
+    <textarea id="pasteText" placeholder="粘贴任意英文文章，空行分段"></textarea>
+    <menu><button class="pill" value="cancel">取消</button><button class="pill" value="ok">开始练习</button></menu>
+  </form>
+</dialog>
+<input type="file" id="fileText" accept=".txt,.md,text/plain" hidden>
+<input type="file" id="fileNotebook" accept=".json,application/json" hidden>
+
+<script src="passages.js"></script>
+<script src="library/index.js"></script>
+<script src="settings.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

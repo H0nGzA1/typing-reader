@@ -1,0 +1,194 @@
+// Settings: themes, fonts, the schema the settings page is drawn from, and applying them.
+// Add a setting = add a DEFAULTS key + one SCHEMA row (+ use it in app.js / style.css).
+
+const THEMES = {
+  paper:   { name: '米黄纸', bg: '#f4ecd8', text: '#3b3226', sub: '#a99a80', caret: '#d9822b', error: '#c0392b' },
+  snow:    { name: '雪白',   bg: '#fbfbf8', text: '#26282b', sub: '#a8abb0', caret: '#2f6fec', error: '#d33a3a' },
+  sage:    { name: '豆沙绿', bg: '#cfe6d2', text: '#1f3324', sub: '#77967c', caret: '#2e7d4f', error: '#b83b3b' },
+  eink:    { name: '墨水屏', bg: '#e8e8e3', text: '#141414', sub: '#8d8d88', caret: '#141414', error: '#a40000' },
+  blossom: { name: '樱花',   bg: '#fbeff1', text: '#4a3036', sub: '#c39ba5', caret: '#e0607e', error: '#b0283f' },
+  night:   { name: '夜读',   bg: '#1f2023', text: '#d8d6d0', sub: '#5d5f66', caret: '#e6b450', error: '#ef6b73' },
+  ink:     { name: '墨蓝',   bg: '#16202e', text: '#e2e8f0', sub: '#53627a', caret: '#79c0ff', error: '#ff7b72' },
+  ember:   { name: '炉火',   bg: '#2a2421', text: '#eadfcf', sub: '#7b6d61', caret: '#f2994a', error: '#e5534b' },
+  forest:  { name: '深林',   bg: '#18231d', text: '#dbe7dc', sub: '#5b7464', caret: '#8bd17c', error: '#f27c7c' },
+}
+
+const FONTS = [
+  { id: 'georgia', name: 'Georgia', css: 'Georgia, serif' },
+  { id: 'charter', name: 'Charter', css: "Charter, 'Bitstream Charter', Georgia, serif" },
+  { id: 'iowan', name: 'Iowan Old Style', css: "'Iowan Old Style', Georgia, serif" },
+  { id: 'palatino', name: 'Palatino', css: "Palatino, 'Palatino Linotype', serif" },
+  { id: 'newyork', name: 'New York', css: "ui-serif, 'New York', Georgia, serif" },
+  { id: 'avenir', name: 'Avenir Next', css: "'Avenir Next', Avenir, sans-serif" },
+  { id: 'helvetica', name: 'Helvetica Neue', css: "'Helvetica Neue', Helvetica, sans-serif" },
+  { id: 'sf', name: 'SF Pro', css: '-apple-system, system-ui, sans-serif' },
+  { id: 'jetbrains', name: 'JetBrains Mono', css: "'JetBrains Mono', 'JetBrainsMono Nerd Font', 'JetBrainsMono Nerd Font Mono', ui-monospace, monospace" },
+  { id: 'firacode', name: 'Fira Code', css: "'Fira Code', 'FiraCode Nerd Font', 'FiraCode Nerd Font Mono', ui-monospace, monospace" },
+  { id: 'hack', name: 'Hack', css: "Hack, 'Hack Nerd Font', ui-monospace, monospace" },
+  { id: 'sourcecode', name: 'Source Code Pro', css: "'Source Code Pro', 'Source Code Pro for Powerline', ui-monospace, monospace" },
+  { id: 'sfmono', name: 'SF Mono', css: "ui-monospace, 'SF Mono', Menlo, monospace" },
+  { id: 'menlo', name: 'Menlo', css: 'Menlo, monospace' },
+  { id: 'monaco', name: 'Monaco', css: 'Monaco, monospace' },
+]
+
+const DEFAULTS = {
+  theme: 'paper',
+  custom: { bg: '#f4ecd8', text: '#3b3226', sub: '#a99a80', caret: '#d9822b', error: '#c0392b' },
+  font: 'georgia', customFont: '', fontSize: 26, lineHeight: 1.75, width: 64,
+  caretStyle: 'line', smoothCaret: true, caretBlink: true,
+  lines: 3, focusSentence: true, hideUi: true, liveStats: 'full',
+  errorMode: 'continue', backspace: true, ignoreCase: false, autoNext: false,
+  sound: 'off', errorSound: false, volume: 0.5,
+}
+
+const SCHEMA = [
+  ['主题', [
+    { key: 'theme', label: '配色', desc: '护眼浅色或深色，按自己习惯选', type: 'themes' },
+    { key: 'custom', label: '自定义配色', desc: '改任意一个颜色就会切到「自定义」', type: 'colors' },
+  ]],
+  ['字体', [
+    { key: 'font', label: '字体', type: 'fonts' },
+    { key: 'customFont', label: '自定义字体', desc: '填本机已安装的字体名，如 LXGW WenKai、Bookerly', type: 'text' },
+    { key: 'fontSize', label: '字号', type: 'range', min: 16, max: 48, step: 1, unit: 'px' },
+    { key: 'lineHeight', label: '行高', type: 'range', min: 1.3, max: 2.6, step: 0.05 },
+    { key: 'width', label: '行宽', desc: '一行最多多少个字符宽', type: 'range', min: 36, max: 110, step: 2, unit: 'ch' },
+  ]],
+  ['光标', [
+    { key: 'caretStyle', label: '光标样式', type: 'choice', options: [['line', '竖线'], ['block', '方块'], ['underline', '下划线'], ['off', '隐藏']] },
+    { key: 'smoothCaret', label: '平滑移动', desc: '光标滑动到下一个字母，而不是跳过去', type: 'toggle' },
+    { key: 'caretBlink', label: '空闲时闪烁', type: 'toggle' },
+  ]],
+  ['阅读', [
+    { key: 'lines', label: '显示行数', desc: '只露出几行，打到哪滚到哪，最不眼花', type: 'choice', options: [[3, '3 行'], [5, '5 行'], [8, '8 行'], [0, '整页']] },
+    { key: 'focusSentence', label: '专注当前句', desc: '淡化正在打的句子以外的文字', type: 'toggle' },
+    { key: 'hideUi', label: '打字时隐藏界面', desc: '开始打字后顶栏和提示淡出，动一下鼠标就回来', type: 'toggle' },
+    { key: 'liveStats', label: '实时统计', type: 'choice', options: [['full', '速度 + 准确率'], ['wpm', '只看速度'], ['off', '不显示']] },
+  ]],
+  ['输入', [
+    { key: 'errorMode', label: '打错时', type: 'choice', options: [['continue', '标红继续'], ['stop', '停在错处'], ['blind', '盲打，结束再看']] },
+    { key: 'backspace', label: '允许退格', desc: '关掉后只能往前打（⌥⌫ 删整词也会关掉）', type: 'toggle' },
+    { key: 'ignoreCase', label: '忽略大小写', type: 'toggle' },
+    { key: 'autoNext', label: '自动下一页', desc: '打完直接进入下一页，不用按 Enter', type: 'toggle' },
+  ]],
+  ['声音', [
+    { key: 'sound', label: '按键声', type: 'choice', options: [['off', '关'], ['soft', '轻柔'], ['click', '清脆'], ['typewriter', '打字机']] },
+    { key: 'errorSound', label: '错误提示音', type: 'toggle' },
+    { key: 'volume', label: '音量', type: 'range', min: 0, max: 1, step: 0.05 },
+  ]],
+  ['数据', [
+    { key: 'reset', label: '恢复默认设置', desc: '只重置设置，不动阅读进度', type: 'action', run: () => setSettings({ ...DEFAULTS }) },
+    { key: 'clear', label: '清空阅读进度和记录', desc: '所有书回到第一页', type: 'action', danger: true,
+      run: () => { if (confirm('清空所有阅读进度和打字记录？')) { localStorage.removeItem('tr.progress'); localStorage.removeItem('tr.history'); location.reload() } } },
+  ]],
+]
+
+const store = {
+  get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } },
+  set: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
+}
+
+let settings = { ...DEFAULTS, ...store.get('tr.settings', {}) }
+const settingsListeners = []
+
+// redraw=false while dragging a slider or color picker, so the control under the mouse survives
+function setSettings(next, redraw = true) {
+  settings = next
+  store.set('tr.settings', settings)
+  applySettings()
+  if (redraw) drawSettings()
+  settingsListeners.forEach(fn => fn(settings))
+}
+const setKey = (k, v) => setSettings({ ...settings, [k]: v })
+
+function colors() {
+  return settings.theme === 'custom' ? settings.custom : THEMES[settings.theme] ?? THEMES.paper
+}
+
+function applySettings() {
+  const r = document.documentElement.style
+  const c = colors()
+  for (const k of ['bg', 'text', 'sub', 'caret', 'error']) r.setProperty('--' + k, c[k])
+  const font = settings.customFont.trim()
+    ? `'${settings.customFont.trim()}', Georgia, serif`
+    : (FONTS.find(f => f.id === settings.font) ?? FONTS[0]).css
+  r.setProperty('--font', font)
+  r.setProperty('--size', settings.fontSize + 'px')
+  r.setProperty('--lh', settings.lineHeight)
+  r.setProperty('--width', settings.width + 'ch')
+  const b = document.body.classList
+  for (const s of ['line', 'block', 'underline', 'off']) b.toggle('caret-' + s, settings.caretStyle === s)
+  b.toggle('smooth', settings.smoothCaret)
+  b.toggle('blink', settings.caretBlink)
+  b.toggle('focus-sentence', settings.focusSentence)
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', c.bg)
+  const hex = c.bg.replace('#', ''), lum = ['0x' + hex.slice(0, 2), '0x' + hex.slice(2, 4), '0x' + hex.slice(4, 6)].map(Number)
+  window.webkit?.messageHandlers?.theme?.postMessage({ bg: c.bg, dark: 0.299 * lum[0] + 0.587 * lum[1] + 0.114 * lum[2] < 128 })
+}
+
+// ---------- the settings page ----------
+
+function el(tag, props = {}, ...kids) {
+  const n = Object.assign(document.createElement(tag), props)
+  n.append(...kids.filter(k => k != null && k !== false))
+  return n
+}
+
+const fmt = (row, v) => `${Number(v).toFixed(row.step < 1 ? 2 : 0)}${row.unit ? ' ' + row.unit : ''}`
+
+function control(row) {
+  const v = settings[row.key]
+  switch (row.type) {
+    case 'themes':
+      return el('div', { className: 'theme-grid' }, ...Object.entries(THEMES).map(([id, t]) =>
+        el('button', { className: 'theme' + (v === id ? ' on' : ''), onclick: () => setKey('theme', id), style: `background:${t.bg};color:${t.text}` },
+          el('span', { className: 'dots' }, ...['text', 'sub', 'caret', 'error'].map(k => el('i', { style: `background:${t[k]}` }))),
+          t.name)),
+        el('button', { className: 'theme' + (v === 'custom' ? ' on' : ''), onclick: () => setKey('theme', 'custom'),
+          style: `background:${settings.custom.bg};color:${settings.custom.text}` }, '自定义'))
+    case 'colors':
+      return el('div', { className: 'colors' }, ...[['bg', '背景'], ['text', '文字'], ['sub', '未打'], ['caret', '光标'], ['error', '错误']].map(([k, name]) =>
+        el('label', {}, el('input', { type: 'color', value: v[k],
+          oninput: e => setSettings({ ...settings, theme: 'custom', custom: { ...settings.custom, [k]: e.target.value } }, false),
+          onchange: () => drawSettings() }), name)))
+    case 'fonts':
+      return el('div', { className: 'choices wrap' }, ...FONTS.map(f =>
+        el('button', { className: v === f.id && !settings.customFont.trim() ? 'on' : '', style: `font-family:${f.css}`,
+          onclick: () => setSettings({ ...settings, font: f.id, customFont: '' }) }, f.name)))
+    case 'choice':
+      return el('div', { className: 'choices' }, ...row.options.map(([val, name]) =>
+        el('button', { className: v === val ? 'on' : '', onclick: () => setKey(row.key, val) }, name)))
+    case 'toggle':
+      return el('div', { className: 'choices' },
+        el('button', { className: v ? '' : 'on', onclick: () => setKey(row.key, false) }, '关'),
+        el('button', { className: v ? 'on' : '', onclick: () => setKey(row.key, true) }, '开'))
+    case 'range':
+      return el('div', { className: 'range' },
+        el('input', { type: 'range', min: row.min, max: row.max, step: row.step, value: v,
+          oninput: e => {
+            setSettings({ ...settings, [row.key]: Number(e.target.value) }, false)
+            e.target.nextSibling.textContent = fmt(row, e.target.value)
+          } }),
+        el('output', {}, fmt(row, v)))
+    case 'text':
+      return el('input', { className: 'textin', value: v, placeholder: '留空则用上面选的字体',
+        onchange: e => setKey(row.key, e.target.value) })
+    case 'action':
+      return el('button', { className: 'action' + (row.danger ? ' danger' : ''), onclick: row.run }, row.label)
+  }
+}
+
+function drawSettings() {
+  const body = document.getElementById('settingsBody')
+  const nav = document.getElementById('settingsNav')
+  if (!body) return
+  const keep = body.scrollTop
+  body.replaceChildren(...SCHEMA.map(([section, rows]) =>
+    el('section', { id: 'set-' + section },
+      el('h3', {}, section),
+      ...rows.map(row => el('div', { className: 'row' },
+        el('div', { className: 'what' }, el('b', {}, row.label), row.desc && el('small', {}, row.desc)),
+        control(row))))))
+  nav.replaceChildren(...SCHEMA.map(([section]) =>
+    el('button', { onclick: () => document.getElementById('set-' + section).scrollIntoView({ behavior: 'smooth' }) }, section)))
+  body.scrollTop = keep
+}

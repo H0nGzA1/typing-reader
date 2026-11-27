@@ -1,0 +1,7 @@
+# generated
+build/
+library/
+.cache/
+.claude-plugin/
+# macOS
+.DS_Store
