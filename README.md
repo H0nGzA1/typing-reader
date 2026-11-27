@@ -4,45 +4,49 @@ Practise English by typing real books, one page at a time. Made for developers w
 first language isn't English and who write to AI agents in English every day.
 
 > 通过「打字读书」练英语语感：一边读真实的英文书和技术文章，一边一个字母一个字母地打出来。
-> 专为母语不是英语、每天要用英文给 AI 写 prompt 的程序员设计。离线可用的 macOS App，也能直接在浏览器里打开。
+> 专为母语不是英语、每天要用英文给 AI 写 prompt 的程序员设计。支持 macOS、Windows、Linux，离线可用，也能直接在浏览器里打开。
 
 - **Read and type at the same time.** Only three lines are shown at once, and the sentence you are typing stays in focus.
 - **A small library built in.** Modern novels, detective stories, technical writing and open-source collaboration, plus six short passages that each train one common "Chinglish" pattern (question word order, verb-first instructions, articles, word forms, linking sentences).
-- **Make it comfortable for your eyes.** 9 themes plus custom colors, any installed font (JetBrains Mono, Fira Code, Charter...), font size, line height, line width, caret style, and typing sounds.
+- **Make it comfortable for your eyes.** 9 themes plus custom colors, any installed font (JetBrains Mono, Fira Code, Cascadia Code, Charter...), font size, line height, line width, caret style, and typing sounds.
 - **Bring your own text.** Paste any article, open a `.txt` / `.md` file, or import an english-coach [mistake notebook](#import-a-mistake-notebook).
-- **Offline and private.** Everything runs locally. Progress and settings stay on your Mac.
+- **Offline and private.** Everything runs locally. Progress and settings stay on your computer; export them from Settings → 数据 to back up or move.
 
 ## Install
 
 ### Download
 
-Get `TypingReader-macOS.zip` from [Releases](../../releases), unzip it, and move **Typing Reader.app** to Applications.
+Get the file for your system from [Releases](../../releases):
 
-The app is not signed with an Apple developer ID, so the first time you open it, right-click it and choose **Open**. You can also run:
+| System | File | First launch |
+| --- | --- | --- |
+| macOS 11+ (Apple Silicon and Intel) | `.dmg` | Not signed: right-click the app and choose **Open** |
+| Windows 10 / 11 | `-setup.exe` | Not signed: on the SmartScreen warning, click **More info → Run anyway** |
+| Linux | `.AppImage` or `.deb` | `chmod +x` the AppImage, then run it |
 
-```bash
-xattr -dr com.apple.quarantine "/Applications/Typing Reader.app"
-```
+On macOS you can also clear the warning with `xattr -dr com.apple.quarantine "/Applications/Typing Reader.app"`.
 
-The release build includes the practice passages and the CC / MIT licensed books only. To get the novels too, build it yourself (next section).
+The release builds include the practice passages and the CC / MIT licensed books only. To get the novels too, build it yourself (next section).
 
 ### Build from source
 
-You need macOS 13 or later and the Xcode command line tools (`xcode-select --install`).
+You need [Rust](https://rustup.rs), [Node.js](https://nodejs.org) 18+, Python 3, and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your system (on Windows: WebView2, which Windows 10/11 already has, and the MSVC build tools).
 
 ```bash
 git clone https://github.com/H0nGzA1/typing-reader.git
 cd typing-reader
-bash mac/build.sh
+npm install
+npm run books        # downloads and converts all the books (about 4 MB), once
+npm run build        # the installer ends up in src-tauri/target/release/bundle/
 ```
 
-The first build downloads the books (about 4 MB) and converts them. The app is installed to `~/Applications/Typing Reader.app`.
+`npm run dev` opens the app with live reload while you work on it.
 
 ### Use it in a browser
 
 ```bash
 python3 -I tools/build_library.py
-open index.html
+cd web && python3 -m http.server 8000   # then open http://localhost:8000
 ```
 
 ## Keys
@@ -53,8 +57,8 @@ open index.html
 | <kbd>Enter</kbd> | next page (after you finish one) |
 | <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> | skip to the next / previous page |
 | <kbd>Esc</kbd> | restart this page |
-| <kbd>Option</kbd>+<kbd>Backspace</kbd> | delete the whole word |
-| <kbd>⌘L</kbd> / <kbd>⌘,</kbd> | library / settings (in a browser: <kbd>Ctrl</kbd>+<kbd>L</kbd> / <kbd>Ctrl</kbd>+<kbd>,</kbd>) |
+| <kbd>Option</kbd>+<kbd>Backspace</kbd> (Windows/Linux: <kbd>Ctrl</kbd>+<kbd>Backspace</kbd>) | delete the whole word |
+| <kbd>⌘L</kbd> / <kbd>⌘,</kbd> | library / settings (Windows, Linux and browsers: <kbd>Ctrl</kbd>+<kbd>L</kbd> / <kbd>Ctrl</kbd>+<kbd>,</kbd>) |
 
 ## Books and licenses
 
@@ -83,16 +87,17 @@ english-coach is a Claude Code mod (not published yet) that checks the English i
 ## Project layout
 
 ```
-index.html  style.css      the page
-app.js                     documents, the typing engine, the library view
-settings.js                themes, fonts, and the settings page (schema-driven)
-passages.js                the built-in practice passages
-tools/build_library.py     downloads and converts the books into library/*.js
-mac/main.swift             native macOS wrapper (WebKit), serves the page offline
-mac/build.sh               builds and installs Typing Reader.app
+web/                       the whole app: plain HTML, CSS and JavaScript, no dependencies
+  app.js                   documents, the typing engine, the library view
+  settings.js              themes, fonts, and the settings page (schema-driven)
+  platform.js              platform differences, dialogs, font detection, data export/import
+  passages.js              the built-in practice passages
+src-tauri/                 desktop shell (Tauri 2, Rust): window, title bar color, macOS menu
+tools/build_library.py     downloads and converts the books into web/library/*.js
+tools/icon.swift           draws the app icon (macOS)
 ```
 
-The page is plain HTML, CSS and JavaScript with no dependencies and no build step. Open `index.html#test` and look at the console for a quick self-check.
+The page works on its own in any browser; the desktop shell only adds a window, a menu and installers. Open `index.html#test` and look at the console for a quick self-check.
 
 ## License
 

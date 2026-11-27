@@ -362,22 +362,26 @@ const keyName = e => (/^(Process|Unidentified|Dead)$/.test(e.key) && /^(Enter|Ba
 
 document.addEventListener('keydown', e => {
   const key = keyName(e)
-  if (e.ctrlKey && key === 'l') { e.preventDefault(); show('library'); return }
-  if (e.ctrlKey && key === ',') { e.preventDefault(); show('settings'); return }
+  // AltGr (Windows/Linux, European layouts) arrives as Ctrl+Alt: it types symbols, it's not a shortcut
+  const altGr = e.getModifierState?.('AltGraph') ?? false
+  const ctrl = e.ctrlKey && !altGr
+  if (ctrl && key === 'l') { e.preventDefault(); show('library'); return }
+  if (ctrl && key === ',') { e.preventDefault(); show('settings'); return }
   if (document.querySelector('dialog[open]')) return
   if (openOverlay()) { if (key === 'Escape' && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) closeOverlays(); return }
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
-  if (e.metaKey || e.ctrlKey || !T.doc) return
+  if (e.metaKey || !T.doc) return
+  if (key === 'Backspace') { // delete a word: ⌥⌫ on a Mac, Ctrl+Backspace elsewhere
+    e.preventDefault()
+    if (settings.backspace) { (PLATFORM.mac ? e.altKey : ctrl) ? backWord() : back(); typed(); render() }
+    return
+  }
+  if (ctrl) return
   if (key === 'Tab') { e.preventDefault(); e.shiftKey ? loadPage(T.page - 1) : nextPage(); return }
   if (key === 'Escape') { loadPage(T.page); return }
   if (T.done) { if (key === 'Enter' || keyChar(e) === ' ') { e.preventDefault(); nextPage() } return }
-  if (key === 'Backspace') {
-    e.preventDefault()
-    if (settings.backspace) { e.altKey ? backWord() : back(); typed(); render() }
-    return
-  }
   if (key === 'Enter') { if (T.chars[T.pos] === '\n') { e.preventDefault(); type('\n') } return }
-  if (e.altKey) return // ⌥ + key makes special characters on a Mac
+  if (e.altKey && !altGr) return // ⌥ + key makes special characters on a Mac
   const ch = keyChar(e)
   $('#ime').style.display = ch ? 'none' : e.isComposing || e.key === 'Process' ? 'block' : 'none'
   if (!ch) return
@@ -395,9 +399,9 @@ function card(meta, pages, { removable = false } = {}) {
     el('span', { className: 'm' }, el('span', {}, `${pages} 页`), el('span', {}, done ? `已读 ${done}%` : '未开始')),
     el('span', { className: 'p' }, el('i', { style: `width:${done}%` })))
   if (removable) {
-    b.append(el('span', { className: 'del', title: '删除', onclick: e => {
+    b.append(el('span', { className: 'del', title: '删除', onclick: async e => {
       e.stopPropagation()
-      if (!confirm(`删除「${meta.title}」？`)) return
+      if (!(await ask(`删除「${meta.title}」？`, { ok: '删除', danger: true }))) return
       custom = custom.filter(c => c.id !== meta.id)
       store.set('tr.custom', custom)
       docCache.delete(meta.id)
@@ -452,20 +456,19 @@ $('#fileNotebook').onchange = async e => {
   if (!f) return
   let items = null
   try { items = JSON.parse(await f.text()).notebook } catch { /* not JSON */ }
-  if (!Array.isArray(items)) { alert('这不是 english-coach 的错题本文件（缺少 notebook 字段）'); return }
+  if (!Array.isArray(items)) { tell('这不是 english-coach 的错题本文件（缺少 notebook 字段）'); return }
   const sentences = [...new Set(items.filter(i => !i.done && i.right).map(i => i.right.trim()))]
-  if (!sentences.length) { alert('错题本里没有待复习的句子'); return }
+  if (!sentences.length) { tell('错题本里没有待复习的句子'); return }
   addCustom(`我的错题本（${sentences.length} 句）`, sentences.join('\n\n'), 'notebook')
 }
 
 // ---------- start ----------
 
 applySettings()
-if (location.protocol === 'typingreader:') { // inside the Mac app, the menu bar uses ⌘L / ⌘,
-  document.body.classList.add('app')
-  $('#btnLibrary kbd').textContent = '⌘L'
-  $('#btnSettings kbd').textContent = '⌘,'
-}
+document.body.classList.toggle('app', PLATFORM.app)
+$('#btnLibrary kbd').textContent = keyLabel('L')
+$('#btnSettings kbd').textContent = keyLabel(',')
+$('#kbdWord').textContent = PLATFORM.mac ? '⌥⌫' : 'Ctrl+⌫'
 settingsListeners.push(() => { if (T.doc) render() })
 window.addEventListener('resize', () => T.doc && render())
 openDoc(store.get('tr.last', 'practice'))

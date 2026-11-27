@@ -1,4 +1,4 @@
-"""Download public-domain / openly licensed texts and turn them into library/*.js.
+"""Download public-domain / openly licensed texts and turn them into web/library/*.js.
 
 Run from the repo root:  python3 -I tools/build_library.py [--open-only]
   --open-only  skip the Project Gutenberg novels; keep only the CC / MIT licensed books
@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / ".cache" / "raw"
-OUT = ROOT / "library"
+OUT = ROOT / "web" / "library"
 GUTENBERG = "https://gutenberg.pglaf.org/cache/epub/{id}/pg{id}.txt"  # gutenberg.org itself 503s via proxy
 EP = "https://raw.githubusercontent.com/google/eng-practices/master/review/"
 RUST = "https://raw.githubusercontent.com/rust-lang/book/main/src/"

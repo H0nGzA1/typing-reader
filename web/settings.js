@@ -13,23 +13,33 @@ const THEMES = {
   forest:  { name: '深林',   bg: '#18231d', text: '#dbe7dc', sub: '#5b7464', caret: '#8bd17c', error: '#f27c7c' },
 }
 
+// `test`: family names to look for (any one installed shows the font); `mac`: Apple system fonts.
 const FONTS = [
-  { id: 'georgia', name: 'Georgia', css: 'Georgia, serif' },
-  { id: 'charter', name: 'Charter', css: "Charter, 'Bitstream Charter', Georgia, serif" },
-  { id: 'iowan', name: 'Iowan Old Style', css: "'Iowan Old Style', Georgia, serif" },
-  { id: 'palatino', name: 'Palatino', css: "Palatino, 'Palatino Linotype', serif" },
-  { id: 'newyork', name: 'New York', css: "ui-serif, 'New York', Georgia, serif" },
-  { id: 'avenir', name: 'Avenir Next', css: "'Avenir Next', Avenir, sans-serif" },
-  { id: 'helvetica', name: 'Helvetica Neue', css: "'Helvetica Neue', Helvetica, sans-serif" },
-  { id: 'sf', name: 'SF Pro', css: '-apple-system, system-ui, sans-serif' },
-  { id: 'jetbrains', name: 'JetBrains Mono', css: "'JetBrains Mono', 'JetBrainsMono Nerd Font', 'JetBrainsMono Nerd Font Mono', ui-monospace, monospace" },
-  { id: 'firacode', name: 'Fira Code', css: "'Fira Code', 'FiraCode Nerd Font', 'FiraCode Nerd Font Mono', ui-monospace, monospace" },
-  { id: 'hack', name: 'Hack', css: "Hack, 'Hack Nerd Font', ui-monospace, monospace" },
-  { id: 'sourcecode', name: 'Source Code Pro', css: "'Source Code Pro', 'Source Code Pro for Powerline', ui-monospace, monospace" },
-  { id: 'sfmono', name: 'SF Mono', css: "ui-monospace, 'SF Mono', Menlo, monospace" },
-  { id: 'menlo', name: 'Menlo', css: 'Menlo, monospace' },
-  { id: 'monaco', name: 'Monaco', css: 'Monaco, monospace' },
+  { id: 'georgia', name: 'Georgia', css: 'Georgia, serif', test: ['Georgia'] },
+  { id: 'charter', name: 'Charter', css: "Charter, 'Bitstream Charter', Georgia, serif", test: ['Charter', 'Bitstream Charter'] },
+  { id: 'iowan', name: 'Iowan Old Style', css: "'Iowan Old Style', Georgia, serif", test: ['Iowan Old Style'] },
+  { id: 'palatino', name: 'Palatino', css: "Palatino, 'Palatino Linotype', serif", test: ['Palatino', 'Palatino Linotype'] },
+  { id: 'newyork', name: 'New York', css: "ui-serif, 'New York', Georgia, serif", mac: true },
+  { id: 'cambria', name: 'Cambria', css: 'Cambria, Georgia, serif', test: ['Cambria'] },
+  { id: 'constantia', name: 'Constantia', css: 'Constantia, Georgia, serif', test: ['Constantia'] },
+  { id: 'notoserif', name: 'Noto Serif', css: "'Noto Serif', 'DejaVu Serif', serif", test: ['Noto Serif', 'DejaVu Serif'] },
+  { id: 'avenir', name: 'Avenir Next', css: "'Avenir Next', Avenir, sans-serif", test: ['Avenir Next', 'Avenir'] },
+  { id: 'helvetica', name: 'Helvetica Neue', css: "'Helvetica Neue', Helvetica, sans-serif", test: ['Helvetica Neue'] },
+  { id: 'sf', name: 'SF Pro', css: '-apple-system, system-ui, sans-serif', mac: true },
+  { id: 'segoe', name: 'Segoe UI', css: "'Segoe UI', system-ui, sans-serif", test: ['Segoe UI'] },
+  { id: 'jetbrains', name: 'JetBrains Mono', css: "'JetBrains Mono', 'JetBrainsMono Nerd Font', 'JetBrainsMono Nerd Font Mono', ui-monospace, monospace", test: ['JetBrains Mono', 'JetBrainsMono Nerd Font', 'JetBrainsMono Nerd Font Mono'] },
+  { id: 'firacode', name: 'Fira Code', css: "'Fira Code', 'FiraCode Nerd Font', 'FiraCode Nerd Font Mono', ui-monospace, monospace", test: ['Fira Code', 'FiraCode Nerd Font', 'FiraCode Nerd Font Mono'] },
+  { id: 'cascadia', name: 'Cascadia Code', css: "'Cascadia Code', 'Cascadia Mono', Consolas, monospace", test: ['Cascadia Code', 'Cascadia Mono'] },
+  { id: 'hack', name: 'Hack', css: "Hack, 'Hack Nerd Font', ui-monospace, monospace", test: ['Hack', 'Hack Nerd Font'] },
+  { id: 'sourcecode', name: 'Source Code Pro', css: "'Source Code Pro', 'Source Code Pro for Powerline', ui-monospace, monospace", test: ['Source Code Pro', 'Source Code Pro for Powerline'] },
+  { id: 'consolas', name: 'Consolas', css: 'Consolas, monospace', test: ['Consolas'] },
+  { id: 'sfmono', name: 'SF Mono', css: "ui-monospace, 'SF Mono', Menlo, monospace", mac: true },
+  { id: 'menlo', name: 'Menlo', css: 'Menlo, monospace', test: ['Menlo'] },
+  { id: 'monaco', name: 'Monaco', css: 'Monaco, monospace', test: ['Monaco'] },
+  { id: 'dejavumono', name: 'DejaVu Sans Mono', css: "'DejaVu Sans Mono', monospace", test: ['DejaVu Sans Mono'] },
 ]
+let installedFonts = null // measured once, the first time the settings page draws
+const availableFonts = () => (installedFonts ??= FONTS.filter(f => (f.mac ? PLATFORM.mac : f.test.some(fontInstalled))))
 
 const DEFAULTS = {
   theme: 'paper',
@@ -77,9 +87,16 @@ const SCHEMA = [
     { key: 'volume', label: '音量', type: 'range', min: 0, max: 1, step: 0.05 },
   ]],
   ['数据', [
+    { key: 'export', label: '导出数据', desc: '进度、设置、记录和自己添加的文本，用来备份或换电脑', type: 'action', run: () => showExport() },
+    { key: 'import', label: '导入数据', desc: '从导出的内容恢复，会覆盖当前数据', type: 'action', run: () => showImport() },
     { key: 'reset', label: '恢复默认设置', desc: '只重置设置，不动阅读进度', type: 'action', run: () => setSettings({ ...DEFAULTS }) },
     { key: 'clear', label: '清空阅读进度和记录', desc: '所有书回到第一页', type: 'action', danger: true,
-      run: () => { if (confirm('清空所有阅读进度和打字记录？')) { localStorage.removeItem('tr.progress'); localStorage.removeItem('tr.history'); location.reload() } } },
+      run: async () => {
+        if (!(await ask('清空所有阅读进度和打字记录？这一步不能撤销。', { ok: '清空', danger: true }))) return
+        localStorage.removeItem('tr.progress')
+        localStorage.removeItem('tr.history')
+        location.reload()
+      } },
   ]],
 ]
 
@@ -126,8 +143,8 @@ function applySettings() {
   b.toggle('blink', settings.caretBlink)
   b.toggle('focus-sentence', settings.focusSentence)
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', c.bg)
-  const hex = c.bg.replace('#', ''), lum = ['0x' + hex.slice(0, 2), '0x' + hex.slice(2, 4), '0x' + hex.slice(4, 6)].map(Number)
-  window.webkit?.messageHandlers?.theme?.postMessage({ bg: c.bg, dark: 0.299 * lum[0] + 0.587 * lum[1] + 0.114 * lum[2] < 128 })
+  const rgb = [1, 3, 5].map(k => parseInt(c.bg.slice(k, k + 2), 16))
+  tellShell(c.bg, 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] < 128)
 }
 
 // ---------- the settings page ----------
@@ -156,7 +173,7 @@ function control(row) {
           oninput: e => setSettings({ ...settings, theme: 'custom', custom: { ...settings.custom, [k]: e.target.value } }, false),
           onchange: () => drawSettings() }), name)))
     case 'fonts':
-      return el('div', { className: 'choices wrap' }, ...FONTS.map(f =>
+      return el('div', { className: 'choices wrap' }, ...availableFonts().map(f =>
         el('button', { className: v === f.id && !settings.customFont.trim() ? 'on' : '', style: `font-family:${f.css}`,
           onclick: () => setSettings({ ...settings, font: f.id, customFont: '' }) }, f.name)))
     case 'choice':

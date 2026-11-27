@@ -1,0 +1,16 @@
+{
+  "name": "typing-reader",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Practise English by typing real books.",
+  "license": "MIT",
+  "scripts": {
+    "tauri": "tauri",
+    "books": "python3 -I tools/build_library.py",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.12.6"
+  }
+}

@@ -1,5 +1,7 @@
 name: Release
 
+# Push a tag like v0.2.0 (or v0.2.0-rc.1 for a pre-release) to build all three
+# platforms and publish them on the Releases page.
 on:
   push:
     tags: ['v*']
@@ -9,25 +11,63 @@ permissions:
   contents: write
 
 jobs:
-  macos-app:
-    runs-on: macos-latest
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            args: --target universal-apple-darwin
+          - platform: windows-latest
+            args: ''
+          - platform: ubuntu-22.04
+            args: ''
+    runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
 
-      # Releases ship only the CC / MIT licensed books; see README "Books and licenses".
-      - name: Build Typing Reader.app
-        run: OPEN_ONLY=1 NO_INSTALL=1 bash mac/build.sh
-
-      - name: Zip
-        run: ditto -c -k --keepParent "build/Typing Reader.app" TypingReader-macOS.zip
-
-      - uses: actions/upload-artifact@v4
+      - uses: actions/setup-python@v5
         with:
-          name: TypingReader-macOS
-          path: TypingReader-macOS.zip
+          python-version: '3.12'
 
-      - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/')
+      # Releases ship only the CC / MIT licensed books; see README "Books and licenses".
+      - name: Build the book library
+        run: python -I tools/build_library.py --open-only
+
+      - name: Linux build dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - run: npm ci
+
+      - uses: tauri-apps/tauri-action@v0
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" TypingReader-macOS.zip --title "$GITHUB_REF_NAME" --generate-notes
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }} # manual runs only build
+          releaseName: Typing Reader ${{ github.ref_name }}
+          releaseBody: |
+            Download for your system:
+            - **macOS** (Apple Silicon and Intel): `.dmg`. Not signed: right-click the app and choose **Open** the first time.
+            - **Windows**: `-setup.exe`. Not signed: on the SmartScreen warning click **More info → Run anyway**.
+            - **Linux**: `.AppImage` or `.deb`.
+
+            This build includes the practice passages and the CC / MIT licensed books. To get the novels as well, build from source (see README).
+          releaseDraft: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          args: ${{ matrix.args }}

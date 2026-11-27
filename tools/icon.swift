@@ -1,5 +1,5 @@
 // Draws the 1024px app icon: paper-colored tile, a serif "Aa" and a typing caret.
-// Usage: swift mac/icon.swift out.png
+// Usage: swift tools/icon.swift icon.png && npx tauri icon icon.png -o src-tauri/icons
 import AppKit
 
 let size: CGFloat = 1024
