@@ -34,11 +34,12 @@ const FONTS = [
 const DEFAULTS = {
   theme: 'paper',
   custom: { bg: '#f4ecd8', text: '#3b3226', sub: '#a99a80', caret: '#d9822b', error: '#c0392b' },
-  font: 'georgia', customFont: '', fontSize: 26, lineHeight: 1.75, width: 64,
+  font: 'georgia', customFont: '', fontSize: 32, lineHeight: 1.75, widthPct: 80,
   caretStyle: 'line', smoothCaret: true, caretBlink: true,
   lines: 3, focusSentence: true, hideUi: true, liveStats: 'full',
   errorMode: 'continue', backspace: true, ignoreCase: false, autoNext: false,
   sound: 'off', errorSound: false, volume: 0.5,
+  v: 2,
 }
 
 const SCHEMA = [
@@ -49,9 +50,9 @@ const SCHEMA = [
   ['字体', [
     { key: 'font', label: '字体', type: 'fonts' },
     { key: 'customFont', label: '自定义字体', desc: '填本机已安装的字体名，如 LXGW WenKai、Bookerly', type: 'text' },
-    { key: 'fontSize', label: '字号', type: 'range', min: 16, max: 48, step: 1, unit: 'px' },
+    { key: 'fontSize', label: '字号', type: 'range', min: 16, max: 72, step: 1, unit: 'px' },
     { key: 'lineHeight', label: '行高', type: 'range', min: 1.3, max: 2.6, step: 0.05 },
-    { key: 'width', label: '行宽', desc: '一行最多多少个字符宽', type: 'range', min: 36, max: 110, step: 2, unit: 'ch' },
+    { key: 'widthPct', label: '行宽', desc: '文字区占窗口宽度的比例，窗口越大文字区越宽', type: 'range', min: 40, max: 100, step: 5, unit: '%' },
   ]],
   ['光标', [
     { key: 'caretStyle', label: '光标样式', type: 'choice', options: [['line', '竖线'], ['block', '方块'], ['underline', '下划线'], ['off', '隐藏']] },
@@ -87,7 +88,11 @@ const store = {
   set: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
 }
 
-let settings = { ...DEFAULTS, ...store.get('tr.settings', {}) }
+// v2: width became a share of the window (widthPct) and text got bigger; lift old small sizes once
+// (judge by what was saved, before DEFAULTS fill in v: 2)
+const saved = store.get('tr.settings', {})
+const migrated = (saved.v ?? 1) < 2 && saved.fontSize ? { v: 2, fontSize: Math.max(saved.fontSize, DEFAULTS.fontSize) } : {}
+let settings = { ...DEFAULTS, ...saved, ...migrated }
 const settingsListeners = []
 
 // redraw=false while dragging a slider or color picker, so the control under the mouse survives
@@ -114,7 +119,7 @@ function applySettings() {
   r.setProperty('--font', font)
   r.setProperty('--size', settings.fontSize + 'px')
   r.setProperty('--lh', settings.lineHeight)
-  r.setProperty('--width', settings.width + 'ch')
+  r.setProperty('--width', settings.widthPct + 'vw')
   const b = document.body.classList
   for (const s of ['line', 'block', 'underline', 'off']) b.toggle('caret-' + s, settings.caretStyle === s)
   b.toggle('smooth', settings.smoothCaret)

@@ -1,6 +1,6 @@
 :root {
   --bg: #f4ecd8; --text: #3b3226; --sub: #a99a80; --caret: #d9822b; --error: #c0392b;
-  --font: Georgia, serif; --size: 26px; --lh: 1.75; --width: 64ch;
+  --font: Georgia, serif; --size: 32px; --lh: 1.75; --width: 80vw;
   --line: color-mix(in srgb, var(--sub) 35%, transparent);
   --soft: color-mix(in srgb, var(--sub) 14%, transparent);
   --ui: -apple-system, "PingFang SC", system-ui, sans-serif;
@@ -16,7 +16,6 @@ kbd { font: 11px var(--ui); padding: 1px 6px; border-radius: 4px; background: va
 body.typing.hide-ui #top, body.typing.hide-ui #meta, body.typing.hide-ui #foot .st-keys { opacity: 0; }
 body.typing.hide-ui #foot { border-top-color: transparent; }
 body.app #top { padding-top: 6px; }
-body.app main { margin-top: 6vh; }
 #top { display: flex; align-items: center; gap: 4px; padding: 18px 28px; }
 .brand { font-weight: 700; letter-spacing: .02em; color: var(--text); margin-right: auto; font-size: 18px; }
 .brand span { color: var(--caret); }
@@ -34,7 +33,9 @@ body.app main { margin-top: 6vh; }
 #bar { position: fixed; left: 0; bottom: 40px; height: 2px; background: var(--caret); opacity: .55; transition: width .3s; }
 
 /* ---------- stage ---------- */
-main { max-width: var(--width); margin: 9vh auto 0; padding: 0 24px 22vh; }
+/* the stage fills the space between the top bar and the status bar, text block centered in it */
+main { width: var(--width); max-width: calc(100vw - 48px); margin: 0 auto; min-height: calc(100vh - 140px);
+  display: flex; flex-direction: column; justify-content: center; padding: 0 0 60px; }
 #meta { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; color: var(--sub); font-size: 13px; margin-bottom: 6px; }
 #meta .book { color: var(--text); font-weight: 600; }
 #meta select { font: inherit; color: var(--sub); background: transparent; border: 0; border-bottom: 1px dashed var(--line); max-width: 46ch; padding: 0 2px; cursor: pointer; }
