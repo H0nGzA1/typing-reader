@@ -1,6 +1,7 @@
 # generated
 build/
 web/library/
+web/dict/
 node_modules/
 src-tauri/target/
 src-tauri/gen/

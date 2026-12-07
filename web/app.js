@@ -42,7 +42,18 @@ const CATEGORY_NOTES = {
   '我的文本': '粘贴或导入的内容',
 }
 let custom = store.get('tr.custom', store.get('tp.custom', []))
-const progress = store.get('tr.progress', {})
+const progress = store.get('tr.progress', {}) // book -> page
+const caretAt = store.get('tr.pos', {})        // book -> { page, pos }: where inside that page you stopped
+let posTimer = 0
+/** Remember the caret inside the page, half a second after the last key. */
+function savePos() {
+  clearTimeout(posTimer)
+  posTimer = setTimeout(() => {
+    if (!T.doc) return
+    caretAt[T.doc.id] = { page: T.page, pos: T.done ? 0 : T.pos }
+    store.set('tr.pos', caretAt)
+  }, 500)
+}
 const docCache = new Map()
 
 function practiceDoc() {
@@ -74,6 +85,7 @@ async function getDoc(id) {
   if (docCache.has(id)) return docCache.get(id)
   let doc
   if (id === 'practice') doc = practiceDoc()
+  else if (id === 'words') doc = wordsDoc()
   else if (custom.some(c => c.id === id)) doc = customDoc(custom.find(c => c.id === id))
   else {
     const meta = (window.LIBRARY ?? []).find(b => b.id === id)
@@ -100,6 +112,18 @@ async function openDoc(id, page) {
   $('#bookTitle').textContent = doc.title
   T.win = [-1, -1]
   loadPage(page ?? progress[doc.id] ?? 0)
+  if (page == null) resumeCaret()
+}
+
+/** Put the caret back where you stopped in this page; the text before it shows as typed. */
+function resumeCaret() {
+  const at = caretAt[T.doc.id]
+  if (!at || at.page !== T.page || at.pos <= T.pos) return
+  const end = Math.min(at.pos, T.chars.length - 1)
+  for (let k = 0; k < end; k++) T.marks[k] = mustType(k) ? 'ok' : 'skip'
+  T.pos = end
+  skipUntypeable()
+  render()
 }
 
 function chapterAt(page) {
@@ -261,6 +285,7 @@ setInterval(() => { if (T.startedAt && !T.done) showLive() }, 1000)
 
 let idleTimer = 0
 function typed() {
+  savePos()
   document.body.classList.remove('idle')
   if (settings.hideUi) document.body.classList.add('typing')
   clearTimeout(idleTimer)
@@ -422,6 +447,7 @@ document.addEventListener('keydown', e => {
   const ctrl = e.ctrlKey && !altGr
   if (ctrl && key === 'l') { e.preventDefault(); show('library'); return }
   if (ctrl && key === ',') { e.preventDefault(); show('settings'); return }
+  if (ctrl && key === 'k') { e.preventDefault(); lookupAtCaret(); return }
   if (document.querySelector('dialog[open]')) return
   if (openOverlay()) { if (key === 'Escape' && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) closeOverlays(); return }
   if (e.target.tagName === 'SELECT' && !/^Arrow/.test(key)) e.target.blur() // typing goes to the text, not the chapter list
@@ -469,7 +495,10 @@ function card(meta, pages, { removable = false } = {}) {
 }
 
 function drawLibrary() {
-  const groups = [['专项练习', [card({ id: 'practice', title: '专项练习：中式英文', author: '6 篇 · 为你的错题写的' }, practiceDoc().pages.length)]]]
+  const practice = [card({ id: 'practice', title: '专项练习：中式英文', author: '6 篇 · 为你的错题写的' }, practiceDoc().pages.length)]
+  const words = wordsDoc()
+  if (words.pages.length) practice.push(card({ id: 'words', title: words.title, author: words.author }, words.pages.length))
+  const groups = [['专项练习', practice]]
   for (const book of window.LIBRARY ?? []) {
     let g = groups.find(x => x[0] === book.category)
     if (!g) groups.push(g = [book.category, []])
@@ -525,6 +554,7 @@ document.body.classList.toggle('app', PLATFORM.app)
 $('#btnLibrary kbd').textContent = keyLabel('L')
 $('#btnSettings kbd').textContent = keyLabel(',')
 $('#kbdWord').textContent = PLATFORM.mac ? '⌥⌫' : 'Ctrl+⌫'
+$('#kbdLookup').textContent = keyLabel('K')
 let lastMode = settings.readMode, lastPunct = settings.punctuation
 settingsListeners.push(() => {
   if (!T.doc) return
@@ -532,11 +562,7 @@ settingsListeners.push(() => {
   else if (settings.punctuation !== lastPunct) { lastPunct = settings.punctuation; loadPage(T.page) } // restart the page
   else render()
 })
-// click another paragraph to continue typing from there
-$('#text').addEventListener('click', e => {
-  const page = e.target.closest('.pg')?.dataset.page
-  if (page != null && Number(page) !== T.page) loadPage(Number(page))
-})
+// clicks on the text: single click looks a word up, double click jumps to that paragraph (lookup.js)
 window.addEventListener('resize', () => T.doc && render())
 openDoc(store.get('tr.last', 'practice'))
 

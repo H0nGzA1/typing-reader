@@ -34,6 +34,15 @@ jobs:
       - name: Build the book library
         run: python -I tools/build_library.py --open-only
 
+      - uses: actions/cache@v4
+        with:
+          path: .cache/dict
+          key: ecdict-${{ hashFiles('tools/build_dict.py') }}
+
+      # ECDICT is MIT licensed, so the trimmed dictionary ships in every build.
+      - name: Build the offline dictionary
+        run: python -I tools/build_dict.py
+
       - name: Linux build dependencies
         if: matrix.platform == 'ubuntu-22.04'
         run: |

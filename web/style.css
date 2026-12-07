@@ -159,3 +159,25 @@ body.scroll #viewport { flex: 1; min-height: 0;
   mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 78%, transparent 100%); }
 body.scroll #result { min-height: 0; margin-top: 0; }
 body.scroll #result:not(:empty) { margin-top: 16px; }
+
+/* word lookup */
+#text { -webkit-user-select: none; user-select: none; }
+.pg .c, .pg { cursor: text; }
+.lookup { position: fixed; z-index: 20; width: min(420px, 90vw); max-height: 60vh; overflow: auto; padding: 14px 16px 12px;
+  background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .25); font: 14px/1.6 var(--ui); }
+.lookup .head { display: flex; align-items: baseline; gap: 10px; }
+.lookup .head b { font: 600 22px var(--font); }
+.lookup .ph { color: var(--sub); }
+.lookup .stars { color: var(--caret); font-size: 11px; letter-spacing: 1px; }
+.lookup .x { margin-left: auto; color: var(--sub); font-size: 18px; }
+.lookup .note, .lookup .tags { color: var(--sub); font-size: 12px; }
+.lookup .tags { margin-top: 2px; }
+.lookup .defs { margin: 8px 0 10px; }
+.lookup .defs div { margin: 2px 0; }
+.lookup .ai { margin-top: 8px; }
+.lookup .ai div { margin: 4px 0; }
+.lookup .ai.err { color: var(--error); }
+.lookup .pill { font-size: 13px; }
+.lookup .pill:disabled { opacity: .5; }
+.muted { color: var(--sub); }

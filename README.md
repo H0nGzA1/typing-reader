@@ -9,6 +9,7 @@ first language isn't English and who write to AI agents in English every day.
 - **Read and type at the same time.** Only three lines are shown at once, and the sentence you are typing stays in focus.
 - **A small library built in.** Modern novels, detective stories, technical writing and open-source collaboration, plus six short passages that each train one common "Chinglish" pattern (question word order, verb-first instructions, articles, word forms, linking sentences).
 - **Make it comfortable for your eyes.** 9 themes plus custom colors, any installed font (JetBrains Mono, Fira Code, Cascadia Code, Charter...), font size, line height, line width, caret style, and typing sounds.
+- **Look words up while you read.** Click any word for an offline dictionary entry (about 50,000 common words, with inflections like *went → go*). In the desktop app, **✦ 结合上下文解释** asks an AI what the word means in *this* sentence, translates the sentence and points out the hard part. Every word you look up goes into **我的生词本**, a notebook you can type through in the sentences you met them in.
 - **Bring your own text.** Paste any article, open a `.txt` / `.md` file, or import an english-coach [mistake notebook](#import-a-mistake-notebook).
 - **Offline and private.** Everything runs locally. Progress and settings stay on your computer; export them from Settings → 数据 to back up or move.
 
@@ -37,6 +38,7 @@ git clone https://github.com/H0nGzA1/typing-reader.git
 cd typing-reader
 npm install
 npm run books        # downloads and converts all the books (about 4 MB), once
+npm run dict         # downloads ECDICT (66 MB) and builds the offline dictionary, once
 npm run build        # the installer ends up in src-tauri/target/release/bundle/
 ```
 
@@ -56,7 +58,9 @@ cd web && python3 -m http.server 8000   # then open http://localhost:8000
 | type | type the highlighted text; a line break accepts <kbd>Space</kbd> or <kbd>Enter</kbd> |
 | <kbd>Enter</kbd> | next page (after you finish one) |
 | <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> | skip to the next / previous page |
-| <kbd>Esc</kbd> | restart this page |
+| <kbd>Esc</kbd> | restart this page (or close the word popup) |
+| click a word / <kbd>⌘K</kbd> (<kbd>Ctrl</kbd>+<kbd>K</kbd>) | look up a word / the word at the caret |
+| double-click a paragraph | continue typing from there (continuous reading) |
 | <kbd>Option</kbd>+<kbd>Backspace</kbd> (Windows/Linux: <kbd>Ctrl</kbd>+<kbd>Backspace</kbd>) | delete the whole word |
 | <kbd>⌘L</kbd> / <kbd>⌘,</kbd> | library / settings (Windows, Linux and browsers: <kbd>Ctrl</kbd>+<kbd>L</kbd> / <kbd>Ctrl</kbd>+<kbd>,</kbd>) |
 
@@ -75,10 +79,15 @@ The book texts are **not** stored in this repository. `tools/build_library.py` d
 | Google Code Review Guide | [google/eng-practices](https://github.com/google/eng-practices) | CC BY 3.0 |
 | The Rust Programming Language, ch. 1-4 | [rust-lang/book](https://github.com/rust-lang/book) | MIT / Apache-2.0 |
 | Producing Open Source Software, Karl Fogel | [producingoss.com](https://producingoss.com) | CC BY-SA 4.0 |
+| Offline dictionary (trimmed) | [ECDICT](https://github.com/skywind3000/ECDICT) by skywind3000 | MIT |
 
 Project Gutenberg texts are free in the United States. If you live elsewhere, check your local copyright laws before you use them. The converted text has the Project Gutenberg header and footer removed and is for your own personal use; please don't redistribute it under the Project Gutenberg name.
 
 To add a book, add one line to `build()` in [`tools/build_library.py`](tools/build_library.py) and build again.
+
+## AI explanations
+
+Settings → 查词 picks the service: Claude (default `claude-haiku-5-5`), DeepSeek, 通义千问, Kimi, a local [Ollama](https://ollama.com) (free and offline, no key), or any OpenAI-compatible endpoint. You bring your own API key; prices are on each provider's site. The desktop app keeps the key in its own config folder (`keys.json`, readable only by you), never in the web page's storage, and sends the requests itself. Results are cached on your computer, so looking up the same word in the same sentence again costs nothing. The browser version has the dictionary only.
 
 ## Import a mistake notebook
 
@@ -94,6 +103,9 @@ web/                       the whole app: plain HTML, CSS and JavaScript, no dep
   passages.js              the built-in practice passages
 src-tauri/                 desktop shell (Tauri 2, Rust): window, title bar color, macOS menu
 tools/build_library.py     downloads and converts the books into web/library/*.js
+tools/build_dict.py        builds the offline dictionary web/dict/*.js from ECDICT
+web/lookup.js              word lookup popup, AI explanations, vocabulary notebook
+src-tauri/src/ai.rs        API keys and AI requests (Anthropic and OpenAI-compatible)
 tools/icon.swift           draws the app icon (macOS)
 ```
 

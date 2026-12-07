@@ -2,6 +2,8 @@
 // opens the window, matches the title bar to the page's theme, and adds the macOS menu bar.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod ai;
+
 use tauri::window::Color;
 use tauri::{Theme, WebviewWindow};
 
@@ -26,7 +28,7 @@ fn parse_hex(hex: &str) -> Option<Color> {
 
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![set_theme])
+        .invoke_handler(tauri::generate_handler![set_theme, ai::set_api_key, ai::has_api_key, ai::ai_explain])
         .setup(|app| {
             #[cfg(target_os = "macos")]
             mac_menu::install(app)?;
@@ -43,11 +45,12 @@ mod mac_menu {
     use tauri::menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder};
     use tauri::{App, Manager};
 
-    /// Standard Mac menus (so ⌘Q, ⌘V, ⌘W work) plus 书库 ⌘L, 设置 ⌘, and 重新载入 ⌘R.
+    /// Standard Mac menus (so ⌘Q, ⌘V, ⌘W work) plus 书库 ⌘L, 设置 ⌘, 查词 ⌘K and 重新载入 ⌘R.
     pub fn install(app: &mut App) -> tauri::Result<()> {
         let settings = MenuItemBuilder::with_id("settings", "设置…").accelerator("CmdOrCtrl+,").build(app)?;
         let library = MenuItemBuilder::with_id("library", "书库").accelerator("CmdOrCtrl+L").build(app)?;
         let reload = MenuItemBuilder::with_id("reload", "重新载入").accelerator("CmdOrCtrl+R").build(app)?;
+        let lookup = MenuItemBuilder::with_id("lookup", "查光标处的词").accelerator("CmdOrCtrl+K").build(app)?;
 
         let app_menu = SubmenuBuilder::new(app, "Typing Reader")
             .about(None)
@@ -71,6 +74,7 @@ mod mac_menu {
             .build()?;
         let view = SubmenuBuilder::new(app, "显示")
             .item(&library)
+            .item(&lookup)
             .item(&reload)
             .separator()
             .fullscreen()
@@ -84,6 +88,7 @@ mod mac_menu {
             let js = match event.id().as_ref() {
                 "library" => "show('library')",
                 "settings" => "show('settings')",
+                "lookup" => "lookupAtCaret()",
                 "reload" => "location.reload()",
                 _ => return,
             };

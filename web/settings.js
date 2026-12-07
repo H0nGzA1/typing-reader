@@ -41,6 +41,20 @@ const FONTS = [
 let installedFonts = null // measured once, the first time the settings page draws
 const availableFonts = () => (installedFonts ??= FONTS.filter(f => (f.mac ? PLATFORM.mac : f.test.some(fontInstalled))))
 
+// AI services for "结合上下文解释". Two request formats cover almost every provider.
+// Model names and prices change: the model is editable, and prices are on each provider's site.
+const AI_PRESETS = [
+  { id: 'claude', name: 'Claude', format: 'anthropic', base: 'https://api.anthropic.com', model: 'claude-haiku-5-5', key: true },
+  { id: 'deepseek', name: 'DeepSeek', format: 'openai', base: 'https://api.deepseek.com', model: 'deepseek-chat', key: true },
+  { id: 'qwen', name: '通义千问', format: 'openai', base: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus', key: true },
+  { id: 'kimi', name: 'Kimi', format: 'openai', base: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k', key: true },
+  { id: 'ollama', name: 'Ollama（本机）', format: 'openai', base: 'http://localhost:11434/v1', model: 'qwen2.5:7b', key: false },
+  { id: 'custom', name: '自定义', format: 'openai', base: '', model: '', key: true },
+]
+const aiPreset = () => AI_PRESETS.find(p => p.id === settings.aiPreset) ?? AI_PRESETS[0]
+const aiModel = () => settings.aiModel.trim() || aiPreset().model
+const aiBaseUrl = () => (settings.aiBaseUrl.trim() || aiPreset().base).replace(/\/+$/, '')
+
 const DEFAULTS = {
   theme: 'paper',
   custom: { bg: '#f4ecd8', text: '#3b3226', sub: '#a99a80', caret: '#d9822b', error: '#c0392b' },
@@ -49,6 +63,7 @@ const DEFAULTS = {
   readMode: 'scroll', lines: 3, focusSentence: true, hideUi: true, liveStats: 'full',
   errorMode: 'continue', backspace: true, ignoreCase: false, punctuation: 'type', autoNext: false,
   sound: 'off', errorSound: false, volume: 0.5,
+  lookupLang: 'zh', aiPreset: 'claude', aiModel: '', aiBaseUrl: '',
   v: 2,
 }
 
@@ -82,6 +97,13 @@ const SCHEMA = [
     { key: 'punctuation', label: '标点和数字', desc: '跳过时照常显示（读的时候靠它断句），但不用打，只打字母和空格', type: 'choice', options: [['type', '照打'], ['skip', '跳过，只打字母']] },
     { key: 'ignoreCase', label: '忽略大小写', type: 'toggle' },
     { key: 'autoNext', label: '自动下一页', desc: '打完直接进入下一页，不用按 Enter', type: 'toggle' },
+  ]],
+  ['查词', [
+    { key: 'lookupLang', label: '释义语言', desc: '单击单词查词，⌘K / Ctrl+K 查光标处的词', type: 'choice', options: [['zh', '中文'], ['en', '英英']] },
+    { key: 'aiPreset', label: 'AI 服务', desc: '「结合上下文解释」用的服务，只在桌面 App 里可用。价格以各家官网为准；Ollama 在本机运行，免费、离线', type: 'presets' },
+    { key: 'aiModel', label: '模型', desc: '留空用预设的默认模型', type: 'text', placeholder: () => aiPreset().model || '填模型名' },
+    { key: 'aiBaseUrl', label: '接口地址', desc: '留空用预设地址；自定义服务填 OpenAI 兼容的地址', type: 'text', placeholder: () => aiPreset().base || 'https://…/v1' },
+    { key: 'aiKey', label: 'API key', desc: '保存在本机 App 的配置文件里，不放进网页存储，也不会被导出', type: 'secret' },
   ]],
   ['声音', [
     { key: 'sound', label: '按键声', type: 'choice', options: [['off', '关'], ['soft', '轻柔'], ['click', '清脆'], ['typewriter', '打字机']] },
@@ -195,8 +217,28 @@ function control(row) {
           } }),
         el('output', {}, fmt(row, v)))
     case 'text':
-      return el('input', { className: 'textin', value: v, placeholder: '留空则用上面选的字体',
+      return el('input', { className: 'textin', value: v, placeholder: row.placeholder?.() ?? '留空则用上面选的字体',
         onchange: e => setKey(row.key, e.target.value) })
+    case 'presets': // picking a service resets the model and address to its defaults
+      return el('div', { className: 'choices' }, ...AI_PRESETS.map(p =>
+        el('button', { className: v === p.id ? 'on' : '', onclick: () => setSettings({ ...settings, aiPreset: p.id, aiModel: '', aiBaseUrl: '' }) }, p.name)))
+    case 'secret': {
+      const p = aiPreset()
+      if (!PLATFORM.app) return el('span', { className: 'muted' }, '仅桌面 App 可用')
+      if (!p.key) return el('span', { className: 'muted' }, '这个服务不需要 key')
+      const invoke = window.__TAURI__.core.invoke
+      const status = el('span', { className: 'muted' })
+      invoke('has_api_key', { id: p.id }).then(has => { status.textContent = has ? '已保存 ✓' : '未设置' })
+      const input = el('input', { className: 'textin', type: 'password', autocomplete: 'off', placeholder: `${p.name} 的 API key` })
+      return el('div', { className: 'range' }, input,
+        el('button', { className: 'action', onclick: async () => {
+          try {
+            await invoke('set_api_key', { id: p.id, key: input.value.trim() })
+            input.value = ''
+            status.textContent = '已保存 ✓'
+          } catch (err) { status.textContent = String(err) }
+        } }, '保存'), status)
+    }
     case 'action':
       return el('button', { className: 'action' + (row.danger ? ' danger' : ''), onclick: row.run }, row.label)
   }

@@ -7,6 +7,7 @@
   "scripts": {
     "tauri": "tauri",
     "books": "python3 -I tools/build_library.py",
+    "dict": "python3 -I tools/build_dict.py",
     "dev": "tauri dev",
     "build": "tauri build"
   },
