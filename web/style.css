@@ -80,7 +80,8 @@ body.blink.idle #caret { animation: blink 1s step-end infinite; }
 .overlay { position: fixed; inset: 0; background: var(--bg); overflow: auto; display: none; z-index: 10; }
 .overlay.open { display: block; }
 .overlay header { position: sticky; top: 0; background: var(--bg); display: flex; align-items: center; gap: 8px; padding: 18px 28px; border-bottom: 1px solid var(--line); z-index: 1; }
-.overlay header h2 { margin: 0 auto 0 0; font-size: 18px; }
+.overlay header h2 { margin: 0 12px 0 0; font-size: 18px; }
+.overlay header .grow { flex: 1; }
 .pill { padding: 6px 14px; border-radius: 999px; background: var(--soft); }
 .pill:hover { background: var(--line); }
 .close { font-size: 22px; color: var(--sub); padding: 0 8px; }
@@ -181,3 +182,25 @@ body.scroll #result:not(:empty) { margin-top: 16px; }
 .lookup .pill { font-size: 13px; }
 .lookup .pill:disabled { opacity: .5; }
 .muted { color: var(--sub); }
+
+/* library tabs, shelf and catalog */
+.tabs { display: flex; gap: 4px; background: var(--soft); padding: 3px; border-radius: 10px; }
+.tabs button { padding: 5px 14px; border-radius: 8px; color: var(--sub); }
+.tabs button.on { background: var(--bg); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.gnote { margin-left: 12px; letter-spacing: 0; opacity: .8; }
+.restore { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.linkish { color: var(--sub); text-decoration: underline dotted; }
+.linkish:hover { color: var(--text); }
+.find { display: flex; gap: 12px; flex-wrap: wrap; margin: 22px 0 12px; }
+.find > .textin { flex: 2; min-width: 240px; }
+.find .byid { display: flex; gap: 8px; flex: 1; min-width: 260px; }
+.find .byid .pill { white-space: nowrap; }
+.cats { margin-bottom: 18px; }
+.card.book { cursor: default; }
+.card.book:hover { outline: none; }
+.card .act { margin-top: 6px; }
+.badge { font-size: 11px; padding: 0 6px; border-radius: 6px; background: color-mix(in srgb, var(--caret) 18%, transparent); color: var(--caret); }
+.err.small, .small { font-size: 12px; }
+.err { color: var(--error); }
+.notice { padding: 10px 14px; border-radius: 10px; background: var(--soft); margin-top: 18px; }
+.pill:disabled { opacity: .45; cursor: not-allowed; }

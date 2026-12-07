@@ -33,14 +33,6 @@ function mergeShort(paras, min = 280) {
 
 // ---------- documents ----------
 
-const CATEGORY_NOTES = {
-  '专项练习': '针对你错题本里的中式英文模式写的短文',
-  '现代小说': '句子短、口语化，练语感最好',
-  '推理小说': '对话多、节奏快，不容易走神',
-  '技术写作': '最接近你日常要写的英文',
-  '协作沟通': '写 issue、提意见、做决策的英文',
-  '我的文本': '粘贴或导入的内容',
-}
 let custom = store.get('tr.custom', store.get('tp.custom', []))
 const progress = store.get('tr.progress', {}) // book -> page
 const caretAt = store.get('tr.pos', {})        // book -> { page, pos }: where inside that page you stopped
@@ -87,6 +79,9 @@ async function getDoc(id) {
   if (id === 'practice') doc = practiceDoc()
   else if (id === 'words') doc = wordsDoc()
   else if (custom.some(c => c.id === id)) doc = customDoc(custom.find(c => c.id === id))
+  else if (/^pg\d+$/.test(id)) {
+    try { doc = await loadDownloaded(id) } catch { return getDoc('practice') } // shelf.js; desktop app only
+  }
   else {
     const meta = (window.LIBRARY ?? []).find(b => b.id === id)
     if (!meta) return getDoc('practice')
@@ -349,6 +344,7 @@ function finish() {
   store.set('tr.history', [...history, { at: Date.now(), doc: T.doc.id, page: T.page, wpm, acc, secs }].slice(-1000))
   showToday()
   const last = T.page === T.doc.pages.length - 1
+  if (last) markDone(T.doc.id)
   if (scrollMode() && !last) { nextPage(); return } // reading flows on; stats go to 今日 in the status bar
   if (settings.autoNext && !last) {
     nextPage()
@@ -473,43 +469,7 @@ document.addEventListener('keydown', e => {
 
 // ---------- library ----------
 
-function card(meta, pages, { removable = false } = {}) {
-  const done = Math.min(100, Math.round(((progress[meta.id] ?? 0) / Math.max(1, pages)) * 100))
-  const b = el('button', { className: 'card' + (T.doc?.id === meta.id ? ' current' : ''), onclick: () => { closeOverlays(); openDoc(meta.id) } },
-    el('span', { className: 't' }, meta.title),
-    el('span', { className: 'a' }, meta.author ?? ''),
-    el('span', { className: 'm' }, el('span', {}, `${pages} 页`), el('span', {}, done ? `已读 ${done}%` : '未开始')),
-    el('span', { className: 'p' }, el('i', { style: `width:${done}%` })))
-  if (removable) {
-    b.append(el('span', { className: 'del', title: '删除', onclick: async e => {
-      e.stopPropagation()
-      if (!(await ask(`删除「${meta.title}」？`, { ok: '删除', danger: true }))) return
-      custom = custom.filter(c => c.id !== meta.id)
-      store.set('tr.custom', custom)
-      docCache.delete(meta.id)
-      drawLibrary()
-    } }, '×'))
-  }
-  if (meta.license) b.title = `${meta.license} · ${meta.source}`
-  return b
-}
-
-function drawLibrary() {
-  const practice = [card({ id: 'practice', title: '专项练习：中式英文', author: '6 篇 · 为你的错题写的' }, practiceDoc().pages.length)]
-  const words = wordsDoc()
-  if (words.pages.length) practice.push(card({ id: 'words', title: words.title, author: words.author }, words.pages.length))
-  const groups = [['专项练习', practice]]
-  for (const book of window.LIBRARY ?? []) {
-    let g = groups.find(x => x[0] === book.category)
-    if (!g) groups.push(g = [book.category, []])
-    g[1].push(card(book, book.pages))
-  }
-  if (custom.length) groups.push(['我的文本', custom.map(c => card({ ...c, author: '我的文本' }, customDoc(c).pages.length, { removable: true }))])
-  $('#libBody').replaceChildren(...groups.flatMap(([name, cards]) => [
-    el('h3', {}, name, el('span', { style: 'margin-left:12px;letter-spacing:0;opacity:.8' }, CATEGORY_NOTES[name] ?? '')),
-    el('div', { className: 'cards' }, ...cards),
-  ]))
-}
+// card() and drawLibrary() live in shelf.js
 
 function addCustom(title, text, id = 'c' + Date.now()) {
   custom = [...custom.filter(c => c.id !== id), { id, title, text }]

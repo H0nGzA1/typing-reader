@@ -42,7 +42,7 @@ function fontInstalled(family) {
 
 // ---------- data export / import (backup, moving to another computer) ----------
 
-const DATA_KEYS = ['tr.settings', 'tr.progress', 'tr.history', 'tr.custom', 'tr.last', 'tr.words', 'tr.pos']
+const DATA_KEYS = ['tr.settings', 'tr.progress', 'tr.history', 'tr.custom', 'tr.last', 'tr.words', 'tr.pos', 'tr.shelf', 'tr.done']
 
 function exportData() {
   const data = Object.fromEntries(DATA_KEYS

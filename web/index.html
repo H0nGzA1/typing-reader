@@ -40,9 +40,11 @@
 <section class="overlay" id="library">
   <header>
     <h2>书库</h2>
-    <button class="pill" id="btnPaste">粘贴文本</button>
-    <button class="pill" id="btnFile">打开 .txt / .md</button>
-    <button class="pill" id="btnNotebook" title="导入 english-coach 的错题本 JSON">导入错题本</button>
+    <nav class="tabs"><button data-tab="shelf">我的书架</button><button data-tab="find">发现新书</button></nav>
+    <span class="grow"></span>
+    <button class="pill shelf-only" id="btnPaste">粘贴文本</button>
+    <button class="pill shelf-only" id="btnFile">打开 .txt / .md</button>
+    <button class="pill shelf-only" id="btnNotebook" title="导入 english-coach 的错题本 JSON">导入错题本</button>
     <button class="close" data-close title="关闭 (Esc)">×</button>
   </header>
   <div class="lib" id="libBody"></div>
@@ -69,5 +71,8 @@
 <script src="settings.js"></script>
 <script src="app.js"></script>
 <script src="lookup.js"></script>
+<script src="gutenberg.js"></script>
+<script src="catalog.js"></script>
+<script src="shelf.js"></script>
 </body>
 </html>

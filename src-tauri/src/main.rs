@@ -3,6 +3,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod ai;
+mod books;
 
 use tauri::window::Color;
 use tauri::{Theme, WebviewWindow};
@@ -28,7 +29,10 @@ fn parse_hex(hex: &str) -> Option<Color> {
 
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![set_theme, ai::set_api_key, ai::has_api_key, ai::ai_explain])
+        .invoke_handler(tauri::generate_handler![
+            set_theme, ai::set_api_key, ai::has_api_key, ai::ai_explain,
+            books::download_book, books::save_book, books::load_book, books::delete_book,
+        ])
         .setup(|app| {
             #[cfg(target_os = "macos")]
             mac_menu::install(app)?;
