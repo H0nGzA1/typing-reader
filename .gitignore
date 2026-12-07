@@ -10,3 +10,4 @@ src-tauri/gen/
 # macOS
 .DS_Store
 .claude/
+__pycache__/
