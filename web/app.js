@@ -202,11 +202,9 @@ function mustType(k) {
   const ch = T.chars[k]
   if (!typeable(ch)) return false
   if (settings.punctuation !== 'skip' || /[A-Za-z\n]/.test(ch)) return true
-  if (ch !== ' ') return false
-  // "word - word": once the dash is skipped, the second space would be a double space; skip it too
-  let j = k - 1
-  while (j >= 0 && T.marks[j] === 'skip') j--
-  return j >= 0 && !/[ \n]/.test(T.chars[j])
+  // a space is typed only right after a letter: in "on, or" the caret jumps from n straight to o,
+  // and "word - word" doesn't ask for a second space after the skipped dash
+  return ch === ' ' && k > 0 && /[A-Za-z]/.test(T.chars[k - 1])
 }
 
 function skipUntypeable() {
@@ -537,5 +535,10 @@ if (location.hash === '#test') {
   const k = (key, code, shiftKey = false) => keyChar({ key, code, shiftKey, getModifierState: () => false })
   eq([k('?', 'Slash', true), k('，', 'Comma'), k('Process', 'Slash', true), k('Dead', 'Quote'), k('Dead', 'Quote', true), k('Process', 'KeyA', true)],
      ['?', ',', '?', "'", '"', 'A'])
+  const keep = [settings, T.chars]
+  settings = { ...settings, punctuation: 'skip' }
+  T.chars = [...'on, or a - b 1922 c']
+  eq(T.chars.filter((_, i) => mustType(i)).join(''), 'onor a b c')
+  ;[settings, T.chars] = keep
   console.log('self-check done')
 }
