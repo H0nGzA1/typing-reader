@@ -47,7 +47,7 @@ const DEFAULTS = {
   font: 'georgia', customFont: '', fontSize: 32, lineHeight: 1.75, widthPct: 80,
   caretStyle: 'line', smoothCaret: true, caretBlink: true,
   readMode: 'scroll', lines: 3, focusSentence: true, hideUi: true, liveStats: 'full',
-  errorMode: 'continue', backspace: true, ignoreCase: false, autoNext: false,
+  errorMode: 'continue', backspace: true, ignoreCase: false, punctuation: 'type', autoNext: false,
   sound: 'off', errorSound: false, volume: 0.5,
   v: 2,
 }
@@ -79,6 +79,7 @@ const SCHEMA = [
   ['输入', [
     { key: 'errorMode', label: '打错时', type: 'choice', options: [['continue', '标红继续'], ['stop', '停在错处'], ['blind', '盲打，结束再看']] },
     { key: 'backspace', label: '允许退格', desc: '关掉后只能往前打（⌥⌫ 删整词也会关掉）', type: 'toggle' },
+    { key: 'punctuation', label: '标点和数字', desc: '跳过时照常显示（读的时候靠它断句），但不用打，只打字母和空格', type: 'choice', options: [['type', '照打'], ['skip', '跳过，只打字母']] },
     { key: 'ignoreCase', label: '忽略大小写', type: 'toggle' },
     { key: 'autoNext', label: '自动下一页', desc: '打完直接进入下一页，不用按 Enter', type: 'toggle' },
   ]],

@@ -178,8 +178,20 @@ function loadPage(i) {
   if (rebuilt) { void text.offsetHeight; text.style.transition = '' }
 }
 
+/** Does the character at k need typing? Letters-only mode shows punctuation and digits but skips them. */
+function mustType(k) {
+  const ch = T.chars[k]
+  if (!typeable(ch)) return false
+  if (settings.punctuation !== 'skip' || /[A-Za-z\n]/.test(ch)) return true
+  if (ch !== ' ') return false
+  // "word - word": once the dash is skipped, the second space would be a double space; skip it too
+  let j = k - 1
+  while (j >= 0 && T.marks[j] === 'skip') j--
+  return j >= 0 && !/[ \n]/.test(T.chars[j])
+}
+
 function skipUntypeable() {
-  while (T.pos < T.chars.length && !typeable(T.chars[T.pos])) { T.marks[T.pos] = 'skip'; T.pos++ }
+  while (T.pos < T.chars.length && !mustType(T.pos)) { T.marks[T.pos] = 'skip'; T.pos++ }
 }
 
 function stats() {
@@ -513,10 +525,12 @@ document.body.classList.toggle('app', PLATFORM.app)
 $('#btnLibrary kbd').textContent = keyLabel('L')
 $('#btnSettings kbd').textContent = keyLabel(',')
 $('#kbdWord').textContent = PLATFORM.mac ? '⌥⌫' : 'Ctrl+⌫'
-let lastMode = settings.readMode
+let lastMode = settings.readMode, lastPunct = settings.punctuation
 settingsListeners.push(() => {
   if (!T.doc) return
-  if (settings.readMode !== lastMode) { lastMode = settings.readMode; T.win = [-1, -1]; loadPage(T.page) } else render()
+  if (settings.readMode !== lastMode) { lastMode = settings.readMode; T.win = [-1, -1]; loadPage(T.page) }
+  else if (settings.punctuation !== lastPunct) { lastPunct = settings.punctuation; loadPage(T.page) } // restart the page
+  else render()
 })
 // click another paragraph to continue typing from there
 $('#text').addEventListener('click', e => {
