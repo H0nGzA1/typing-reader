@@ -32,6 +32,18 @@ const CATEGORY_ZH = {
   'Journalism/Media/Writing': '写作与媒体', 'Economics': '经济', 'Teaching & Education': '教育',
   'Language & Communication': '语言', 'Art': '艺术', 'Music': '音乐', 'Cooking & Drinking': '饮食',
   'Women\'s Studies': '女性研究', 'Environmental Issues': '环境', 'Classics of Antiquity': '古典',
+  'Historical Novels': '历史小说', 'History - American': '美国史', 'History - Modern (1750+)': '近现代史',
+  'History - Other': '其他历史', 'History - Ancient': '古代史', 'History - Early Modern (c. 1450-1750)': '近代早期史',
+  'History - Warfare': '战争史', 'History - Religious': '宗教史', 'History - British': '英国史',
+  'History - European': '欧洲史', 'History - Medieval/Middle Ages': '中世纪史', 'History - Royalty': '王室史',
+  'History - Schools & Universities': '教育史', 'Science - Biology': '生物', 'Science - Physics': '物理',
+  'Science - Chemistry/Biochemistry': '化学', 'Science - Earth/Agricultural/Farming': '地球与农业',
+  'Mathematics': '数学', 'Engineering & Technology': '工程技术', 'Archaeology & Anthropology': '考古与人类学',
+  'Architecture': '建筑', 'Sexuality & Erotica': '性与情色', 'Gender & Sexuality Studies': '性别研究',
+  'How To ...': '实用指南', 'Reports & Conference Proceedings': '报告与会议', 'Parenthood & Family Relations': '家庭育儿',
+  'Drugs/Alcohol/Pharmacology': '药物与酒精', 'Sports/Hobbies': '运动爱好', 'Nutrition': '营养',
+  'Journals': '日记期刊', 'Old Age & the Elderly': '老年', 'Fashion': '时尚',
+  'Research Methods/Statistics/Information Sys': '研究方法与统计',
 }
 const zhCategory = c => CATEGORY_ZH[c] ?? c
 
@@ -97,7 +109,7 @@ function card(item) {
   const b = el('button', { className: 'card' + (T.doc?.id === item.id ? ' current' : ''), onclick: () => { closeOverlays(); openDoc(item.id) } },
     el('span', { className: 't' }, item.title),
     el('span', { className: 'a' }, item.author ?? ''),
-    el('span', { className: 'm' }, el('span', {}, `${item.pages} 页`), el('span', {}, done ? `已读 ${done}%` : '未开始')),
+    el('span', { className: 'm' }, el('span', {}, `${item.pages} 页`), el('span', {}, done ? `已读 ${done}%` : statusOf(item) === '在读' ? '刚开始' : '未开始')),
     el('span', { className: 'p' }, el('i', { style: `width:${done}%` })))
   if (!item.fixed) b.append(el('span', { className: 'del', title: item.kind === 'builtin' ? '移出书架' : '删除', onclick: e => { e.stopPropagation(); removeItem(item) } }, '×'))
   if (item.license) b.title = `${item.license} · ${item.source}`

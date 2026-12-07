@@ -1,18 +1,61 @@
+<div align="center">
+
 # Typing Reader
 
-Practise English by typing real books, one page at a time. Made for developers whose
-first language isn't English and who write to AI agents in English every day.
+**Practise English by typing real books, one page at a time.**
 
-> 通过「打字读书」练英语语感：一边读真实的英文书和技术文章，一边一个字母一个字母地打出来。
-> 专为母语不是英语、每天要用英文给 AI 写 prompt 的程序员设计。支持 macOS、Windows、Linux，离线可用，也能直接在浏览器里打开。
+通过「打字读书」练英语语感：一边读真实的英文书，一边把它一个字母一个字母打出来。<br>
+专为每天用英文给 AI 写 prompt、但母语不是英语的程序员设计。
 
-- **Read and type at the same time.** Only three lines are shown at once, and the sentence you are typing stays in focus.
-- **A small library built in.** Modern novels, detective stories, technical writing and open-source collaboration, plus six short passages that each train one common "Chinglish" pattern (question word order, verb-first instructions, articles, word forms, linking sentences).
-- **Make it comfortable for your eyes.** 9 themes plus custom colors, any installed font (JetBrains Mono, Fira Code, Cascadia Code, Charter...), font size, line height, line width, caret style, and typing sounds.
-- **Pick your own books.** 书库 → 发现新书 browses the 3,000 most-read English books on Project Gutenberg by category or search, or adds any book by its Gutenberg number. The desktop app downloads it, finds the chapters and puts it on 我的书架, where books sort themselves into 在读 / 未开始 / 读完.
-- **Look words up while you read.** Click any word for an offline dictionary entry (about 50,000 common words, with inflections like *went → go*). In the desktop app, **✦ 结合上下文解释** asks an AI what the word means in *this* sentence, translates the sentence and points out the hard part. Every word you look up goes into **我的生词本**, a notebook you can type through in the sentences you met them in.
-- **Bring your own text.** Paste any article, open a `.txt` / `.md` file, or import an english-coach [mistake notebook](#import-a-mistake-notebook).
-- **Offline and private.** Everything runs locally. Progress and settings stay on your computer; export them from Settings → 数据 to back up or move.
+[![Release](https://img.shields.io/github/v/release/H0nGzA1/typing-reader?include_prereleases&label=release)](../../releases)
+![Platforms](https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-offline-6f6f6f)
+[![License: MIT](https://img.shields.io/badge/license-MIT-6f6f6f)](LICENSE)
+
+[**Download**](../../releases) · [Features](#features) · [Install](#install) · [Keys](#keys) · [Books](#books-and-licenses)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/reading-dark.png">
+  <img alt="Typing The Great Gatsby: the paragraph you are typing is in focus, the ones around it fade out" src="docs/screenshots/reading-light.png" width="860">
+</picture>
+
+</div>
+
+## Features
+
+### Read and type at the same time
+
+The book scrolls as one continuous page. The paragraph you are typing stays in focus while the rest fades out, so it still feels like reading, not drilling. Mistakes are marked but don't stop you; speed and accuracy update as you go, and the app remembers exactly where you stopped, down to the letter. Set 设置 → 输入 → 标点和数字 to 跳过 to type letters only, or switch 阅读方式 to 分页 to type page by page.
+
+### Look up any word, in context
+
+<img alt="Clicking a word shows its dictionary entry; quivering is recognised as a form of quiver" src="docs/screenshots/lookup.png" width="860">
+
+Click a word (or press <kbd>⌘K</kbd> / <kbd>Ctrl</kbd>+<kbd>K</kbd> for the word at the caret) to see an offline dictionary entry: about 50,000 common words, with inflections like *quivering → quiver* and *went → go*. In the desktop app, **✦ 结合上下文解释** asks an AI what the word means in *this* sentence, translates the sentence and points out the hard part. Every word you look up goes into **我的生词本**, which you can type through in the sentences you met them in.
+
+### Your own bookshelf, and 3,000 books to choose from
+
+<table>
+  <tr>
+    <td width="50%"><img alt="My bookshelf, grouped into reading, not started and finished" src="docs/screenshots/shelf.png"></td>
+    <td width="50%"><img alt="Discover: browse the most-read books on Project Gutenberg by category" src="docs/screenshots/discover.png"></td>
+  </tr>
+  <tr>
+    <td><b>我的书架</b> sorts itself into 在读 / 未开始 / 读完.</td>
+    <td><b>发现新书</b>: the 3,000 most-read English books on Project Gutenberg.</td>
+  </tr>
+</table>
+
+The built-in library has modern novels, detective stories, technical writing and open-source collaboration, plus six short passages that each train one common "Chinglish" pattern (question word order, verb-first instructions, articles, word forms, linking sentences). 发现新书 lets you browse by category, search by title or author, or add any book by its Gutenberg number; the desktop app downloads it and finds the chapters. You can also paste an article, open a `.txt` / `.md` file, or import an english-coach [mistake notebook](#import-a-mistake-notebook).
+
+### Easy on your eyes
+
+<img alt="Settings: nine themes, custom colors and fonts" src="docs/screenshots/settings.png" width="860">
+
+Nine themes plus custom colors, any installed font (JetBrains Mono, Fira Code, Charter, Iowan Old Style…), font size, line height, line width, page or scroll mode, caret style and typing sounds.
+
+### Offline and private
+
+Everything runs on your computer. Progress and settings stay local; export them from 设置 → 数据 to back up or move to another machine. The only network requests are the ones you ask for: downloading a book, or an AI explanation with your own API key.
 
 ## Install
 
@@ -98,6 +141,9 @@ english-coach is a Claude Code mod (not published yet) that checks the English i
 
 ## Project layout
 
+<details>
+<summary>Where things are</summary>
+
 ```
 web/                       the whole app: plain HTML, CSS and JavaScript, no dependencies
   app.js                   documents, the typing engine, the library view
@@ -118,6 +164,8 @@ tools/icon.swift           draws the app icon (macOS)
 ```
 
 The page works on its own in any browser; the desktop shell only adds a window, a menu and installers. Open `index.html#test` and look at the console for a quick self-check.
+
+</details>
 
 ## License
 
