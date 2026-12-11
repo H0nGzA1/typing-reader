@@ -94,7 +94,7 @@ const SCHEMA = [
   ['输入', [
     { key: 'errorMode', label: '打错时', type: 'choice', options: [['continue', '标红继续'], ['stop', '停在错处'], ['blind', '盲打，结束再看']] },
     { key: 'backspace', label: '允许退格', desc: '关掉后只能往前打（⌥⌫ 删整词也会关掉）', type: 'toggle' },
-    { key: 'punctuation', label: '标点和数字', desc: '跳过时照常显示（读的时候靠它断句），但不用打，只打字母和空格', type: 'choice', options: [['type', '照打'], ['skip', '跳过，只打字母']] },
+    { key: 'punctuation', label: '跳过符号', desc: '跳过的字符照常显示（读的时候靠它断句），光标直接跳过去，不用打', type: 'choice', options: [['type', '全部照打'], ['skip', '跳过标点和数字'], ['letters', '只打字母，连空格也跳过']] },
     { key: 'ignoreCase', label: '忽略大小写', type: 'toggle' },
     { key: 'autoNext', label: '自动下一页', desc: '打完直接进入下一页，不用按 Enter', type: 'toggle' },
   ]],

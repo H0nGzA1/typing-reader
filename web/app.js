@@ -197,11 +197,14 @@ function loadPage(i) {
   if (rebuilt) { void text.offsetHeight; text.style.transition = '' }
 }
 
-/** Does the character at k need typing? Letters-only mode shows punctuation and digits but skips them. */
+/** Does the character at k need typing? Skipped characters are still shown, the caret just jumps over them.
+ *  punctuation: 'type' everything / 'skip' punctuation and digits / 'letters' also spaces and line breaks */
 function mustType(k) {
   const ch = T.chars[k]
   if (!typeable(ch)) return false
-  if (settings.punctuation !== 'skip' || /[A-Za-z\n]/.test(ch)) return true
+  if (settings.punctuation === 'type' || /[A-Za-z]/.test(ch)) return true
+  if (settings.punctuation === 'letters') return false
+  if (ch === '\n') return true
   // a space is typed only right after a letter: in "on, or" the caret jumps from n straight to o,
   // and "word - word" doesn't ask for a second space after the skipped dash
   return ch === ' ' && k > 0 && /[A-Za-z]/.test(T.chars[k - 1])
@@ -539,6 +542,9 @@ if (location.hash === '#test') {
   settings = { ...settings, punctuation: 'skip' }
   T.chars = [...'on, or a - b 1922 c']
   eq(T.chars.filter((_, i) => mustType(i)).join(''), 'onor a b c')
+  settings = { ...settings, punctuation: 'letters' }
+  T.chars = [...'"Oh, I\'ll stay,"\nhe said']
+  eq(T.chars.filter((_, i) => mustType(i)).join(''), 'OhIllstayhesaid')
   ;[settings, T.chars] = keep
   console.log('self-check done')
 }

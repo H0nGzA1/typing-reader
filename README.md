@@ -24,7 +24,7 @@
 
 ### Read and type at the same time
 
-The book scrolls as one continuous page. The paragraph you are typing stays in focus while the rest fades out, so it still feels like reading, not drilling. Mistakes are marked but don't stop you; speed and accuracy update as you go, and the app remembers exactly where you stopped, down to the letter. Set 设置 → 输入 → 标点和数字 to 跳过 to type letters only, or switch 阅读方式 to 分页 to type page by page.
+The book scrolls as one continuous page. The paragraph you are typing stays in focus while the rest fades out, so it still feels like reading, not drilling. Mistakes are marked but don't stop you; speed and accuracy update as you go, and the app remembers exactly where you stopped, down to the letter. Set 设置 → 输入 → 跳过符号 to skip punctuation and digits, or spaces too to type letters only, or switch 阅读方式 to 分页 to type page by page.
 
 ### Look up any word, in context
 
